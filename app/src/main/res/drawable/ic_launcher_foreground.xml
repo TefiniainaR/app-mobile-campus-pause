@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icône : une épingle de carte avec un livre, dans la zone visible de 66 dp au centre -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFDF9"
+        android:pathData="M54,28c-11,0 -20,8.7 -20,19.5C34,62 54,80 54,80s20,-18 20,-32.5C74,36.7 65,28 54,28z" />
+    <path
+        android:fillColor="#FF6F59"
+        android:pathData="M44,40h9v14h-9z M55,40h9v14h-9z" />
+</vector>

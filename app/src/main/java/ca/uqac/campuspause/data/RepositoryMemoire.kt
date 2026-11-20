@@ -4,11 +4,17 @@ import ca.uqac.campuspause.model.Lieu
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 
 /**
- * Repository en mémoire  : les lieux sont gardés dans un MutableStateFlow.
+ * Repository en mémoire (fiche D, section 1.5) : les lieux sont gardés dans un MutableStateFlow.
+ * Simple pour commencer ; les données disparaissent à l'arrêt de l'application.
+ * Il sera remplacé par Room (commit 4).
  */
 class RepositoryMemoire : LieuxRepository {
     private val _lieux = MutableStateFlow(LieuxDeDepart.lieux)
     override val lieux: Flow<List<Lieu>> = _lieux.asStateFlow()
+
+    override fun lieu(id: Long): Flow<Lieu?> =
+        _lieux.map { liste -> liste.find { it.id == id } }
 }

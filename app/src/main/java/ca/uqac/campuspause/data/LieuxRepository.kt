@@ -11,4 +11,7 @@ import kotlinx.coroutines.flow.Flow
 interface LieuxRepository {
     /** Tous les lieux ; le Flow réémet à chaque changement. */
     val lieux: Flow<List<Lieu>>
+
+    /** Un seul lieu, retrouvé par son identifiant (null s'il n'existe pas). */
+    fun lieu(id: Long): Flow<Lieu?>
 }

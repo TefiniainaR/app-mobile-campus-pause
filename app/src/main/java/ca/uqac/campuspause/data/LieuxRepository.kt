@@ -1,0 +1,14 @@
+package ca.uqac.campuspause.data
+
+import ca.uqac.campuspause.model.Lieu
+import kotlinx.coroutines.flow.Flow
+
+/**
+ * Le contrat d'accès aux lieux (fiche D, module 8).
+ * Les ViewModels dépendent de cette interface, pas de l'implémentation :
+ * on peut passer d'une version en mémoire à Room sans toucher aux écrans.
+ */
+interface LieuxRepository {
+    /** Tous les lieux ; le Flow réémet à chaque changement. */
+    val lieux: Flow<List<Lieu>>
+}

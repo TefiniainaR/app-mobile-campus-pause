@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 
 /**
@@ -25,7 +26,7 @@ import java.time.LocalDateTime
  */
 class DetailViewModel(
     savedStateHandle: SavedStateHandle,
-    repository: LieuxRepository
+    private val repository: LieuxRepository
 ) : ViewModel() {
 
     private val lieuId: Long = savedStateHandle.toRoute<DetailLieu>().lieuId
@@ -43,6 +44,14 @@ class DetailViewModel(
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = DetailUiState()
         )
+
+    /** Intention de l'écran (F4) : ajouter ou retirer ce lieu des favoris. */
+    fun basculerFavori() {
+        val lieu = uiState.value.lieu ?: return
+        viewModelScope.launch {
+            repository.changerFavori(lieu.id, !lieu.favori)
+        }
+    }
 
     companion object {
         val Factory = viewModelFactory {

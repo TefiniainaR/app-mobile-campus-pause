@@ -26,6 +26,7 @@ fun estOuvert(lieu: Lieu, maintenant: LocalDateTime): Boolean {
 /** Le lieu respecte-t-il ce filtre ? */
 fun respecteFiltre(lieu: Lieu, filtre: Filtre, maintenant: LocalDateTime): Boolean =
     when (filtre) {
+        Filtre.FAVORIS -> lieu.favori
         Filtre.OUVERT_MAINTENANT -> estOuvert(lieu, maintenant)
         Filtre.CALME -> lieu.calme
         Filtre.PRISES -> lieu.prises

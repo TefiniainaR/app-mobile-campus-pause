@@ -17,4 +17,7 @@ interface LieuxRepository {
 
     /** Prépare les données au lancement (avec Room : remplir la base si elle est vide). */
     suspend fun initialiser()
+
+    /** F4 : ajoute (favori = true) ou retire (favori = false) un lieu des favoris. */
+    suspend fun changerFavori(id: Long, favori: Boolean)
 }

@@ -23,4 +23,9 @@ class RepositoryRoom(private val dao: LieuDao) : LieuxRepository {
             dao.insererTous(LieuxDeDepart.lieux.map { it.versEntity() })
         }
     }
+
+    override suspend fun changerFavori(id: Long, favori: Boolean) {
+        dao.changerFavori(id, favori)
+        // Room réémet alors la liste : la fiche ET la liste se mettent à jour toutes seules.
+    }
 }

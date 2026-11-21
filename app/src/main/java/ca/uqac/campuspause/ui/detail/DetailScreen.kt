@@ -9,6 +9,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -37,13 +39,13 @@ fun DetailRoute(
     vm: DetailViewModel = viewModel(factory = DetailViewModel.Factory)
 ) {
     val etat by vm.uiState.collectAsStateWithLifecycle()
-    DetailScreen(etat = etat, onRetour = onRetour)
+    DetailScreen(etat = etat, onRetour = onRetour, onFavoriClick = vm::basculerFavori)
 }
 
 /** F3 : la fiche d'un lieu. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DetailScreen(etat: DetailUiState, onRetour: () -> Unit) {
+fun DetailScreen(etat: DetailUiState, onRetour: () -> Unit, onFavoriClick: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
@@ -51,6 +53,17 @@ fun DetailScreen(etat: DetailUiState, onRetour: () -> Unit) {
                 navigationIcon = {
                     IconButton(onClick = onRetour) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour")
+                    }
+                },
+                actions = {
+                    // F4 : cœur plein = favori, cœur vide = pas favori.
+                    val favori = etat.lieu?.favori == true
+                    IconButton(onClick = onFavoriClick) {
+                        Icon(
+                            imageVector = if (favori) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                            contentDescription = if (favori) "Retirer des favoris" else "Ajouter aux favoris",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
                     }
                 }
             )
@@ -120,7 +133,8 @@ fun DetailScreenPreview() {
     CampusPauseTheme {
         DetailScreen(
             etat = DetailUiState(lieu = LieuxDeDepart.lieux.first(), ouvert = true, chargement = false),
-            onRetour = {}
+            onRetour = {},
+            onFavoriClick = {}
         )
     }
 }

@@ -13,10 +13,13 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -121,7 +124,16 @@ fun CarteLieu(ligne: LieuLigne, onClick: () -> Unit) {
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text(lieu.nom, style = MaterialTheme.typography.titleMedium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(lieu.nom, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                if (lieu.favori) {
+                    Icon(
+                        Icons.Filled.Favorite,
+                        contentDescription = "Favori",
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
             Text("${lieu.pavillon} · ${lieu.etage}", style = MaterialTheme.typography.bodyMedium)
             BadgeOuverture(ouvert = ligne.ouvert)
             if (lieu.etiquettes.isNotEmpty()) {

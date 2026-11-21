@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.map
 /**
  * Repository en mémoire (fiche D, section 1.5) : les lieux sont gardés dans un MutableStateFlow.
  * Simple pour commencer ; les données disparaissent à l'arrêt de l'application.
- * Il sera remplacé par Room (commit 4).
+ * L'application utilise maintenant RepositoryRoom ; cette version reste utile pour les tests.
  */
 class RepositoryMemoire : LieuxRepository {
     private val _lieux = MutableStateFlow(LieuxDeDepart.lieux)
@@ -17,4 +17,8 @@ class RepositoryMemoire : LieuxRepository {
 
     override fun lieu(id: Long): Flow<Lieu?> =
         _lieux.map { liste -> liste.find { it.id == id } }
+
+    override suspend fun initialiser() {
+        // Rien à faire : les lieux sont déjà en mémoire.
+    }
 }

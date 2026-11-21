@@ -14,4 +14,7 @@ interface LieuxRepository {
 
     /** Un seul lieu, retrouvé par son identifiant (null s'il n'existe pas). */
     fun lieu(id: Long): Flow<Lieu?>
+
+    /** Prépare les données au lancement (avec Room : remplir la base si elle est vide). */
+    suspend fun initialiser()
 }

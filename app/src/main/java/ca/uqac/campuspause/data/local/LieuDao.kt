@@ -1,0 +1,28 @@
+package ca.uqac.campuspause.data.local
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import kotlinx.coroutines.flow.Flow
+
+/**
+ * Les requêtes sur la table « lieux » (fiche D, 3.2).
+ * Lectures observées : Flow, sans suspend (Room réémet à chaque changement de la table).
+ * Écritures : suspend (appelées depuis une coroutine, sans bloquer l'écran).
+ */
+@Dao
+interface LieuDao {
+
+    @Query("SELECT * FROM lieux ORDER BY nom")
+    fun observerLieux(): Flow<List<LieuEntity>>
+
+    @Query("SELECT * FROM lieux WHERE id = :id")
+    fun observerLieu(id: Long): Flow<LieuEntity?>
+
+    @Query("SELECT COUNT(*) FROM lieux")
+    suspend fun compter(): Int
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insererTous(lieux: List<LieuEntity>)
+}

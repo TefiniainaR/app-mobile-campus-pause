@@ -1,0 +1,26 @@
+package ca.uqac.campuspause.data
+
+import ca.uqac.campuspause.data.local.LieuDao
+import ca.uqac.campuspause.model.Lieu
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+/**
+ * Le Repository qui utilise Room : les données sont conservées dans SQLite,
+ * même après la fermeture de l'application.
+ */
+class RepositoryRoom(private val dao: LieuDao) : LieuxRepository {
+
+    override val lieux: Flow<List<Lieu>> =
+        dao.observerLieux().map { entites -> entites.map { it.versModele() } }
+
+    override fun lieu(id: Long): Flow<Lieu?> =
+        dao.observerLieu(id).map { entite -> entite?.versModele() }
+
+    /** Au premier lancement, la base est vide : on la remplit avec les lieux relevés. */
+    override suspend fun initialiser() {
+        if (dao.compter() == 0) {
+            dao.insererTous(LieuxDeDepart.lieux.map { it.versEntity() })
+        }
+    }
+}

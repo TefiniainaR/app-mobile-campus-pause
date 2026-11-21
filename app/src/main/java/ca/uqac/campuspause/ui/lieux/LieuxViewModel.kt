@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 
 /**
@@ -23,7 +24,7 @@ import java.time.LocalDateTime
  * combine() fusionne les lieux du Repository et les filtres choisis :
  * si l'un des deux change, l'écran est recalculé (comme LivresViewModel, fiche D 4.1).
  */
-class LieuxViewModel(repository: LieuxRepository) : ViewModel() {
+class LieuxViewModel(private val repository: LieuxRepository) : ViewModel() {
 
     private val filtres = MutableStateFlow<Set<Filtre>>(emptySet())
 
@@ -39,6 +40,11 @@ class LieuxViewModel(repository: LieuxRepository) : ViewModel() {
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = LieuxUiState() // premier affichage : « chargement »
         )
+
+    init {
+        // Coroutine liée au ViewModel : remplit la base au premier lancement.
+        viewModelScope.launch { repository.initialiser() }
+    }
 
     /** Intention de l'écran : cocher ou décocher un filtre. */
     fun basculerFiltre(filtre: Filtre) {

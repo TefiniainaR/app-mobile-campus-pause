@@ -3,6 +3,9 @@ package ca.uqac.campuspause.ui.lieux
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,37 +14,50 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import ca.uqac.campuspause.R
 import ca.uqac.campuspause.data.LieuxDeDepart
 import ca.uqac.campuspause.model.Filtre
 import ca.uqac.campuspause.model.minutesAPied
 import ca.uqac.campuspause.ui.composants.BadgeOuverture
+import ca.uqac.campuspause.ui.composants.Etiquette
 import ca.uqac.campuspause.ui.theme.CampusPauseTheme
 
 /** La « Route » : connaît le ViewModel, observe son état et le passe à l'écran (fiche C, 7.4). */
@@ -84,7 +100,6 @@ fun LieuxRoute(
  * L'écran, sans état : il reçoit des valeurs et des callbacks (état vers le bas,
  * événements vers le haut). Il ne connaît ni le Repository ni la navigation.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LieuxScreen(
     etat: LieuxUiState,
@@ -92,45 +107,90 @@ fun LieuxScreen(
     onLieuClick: (Long) -> Unit,
     onCarteClick: () -> Unit
 ) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Où étudier ?") },
-                actions = {
-                    IconButton(onClick = onCarteClick) {
-                        Icon(Icons.Filled.Place, contentDescription = "Voir la carte")
-                    }
-                }
-            )
-        }
-    ) { marges ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(marges)
-        ) {
-            BarreFiltres(filtresChoisis = etat.filtres, onFiltreClick = onFiltreClick)
+    // Pas de TopAppBar ici : on dessine notre propre en-tête vert (voir EnTeteListe).
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        EnTeteListe(etat = etat, onCarteClick = onCarteClick)
+        BarreFiltres(filtresChoisis = etat.filtres, onFiltreClick = onFiltreClick)
 
-            Box(modifier = Modifier.fillMaxSize()) {
-                when {
-                    etat.chargement -> CircularProgressIndicator(Modifier.align(Alignment.Center))
-                    etat.lignes.isEmpty() -> Text(
-                        "Aucun lieu ne correspond à ces filtres",
-                        Modifier.align(Alignment.Center)
-                    )
-                    else -> LazyVerticalGrid(
-                        // Téléphone : 1 colonne. Tablette : 2 ou 3 colonnes, selon la largeur.
-                        columns = GridCells.Adaptive(minSize = 300.dp),
-                        contentPadding = PaddingValues(16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        items(items = etat.lignes, key = { it.lieu.id }) { ligne ->
-                            CarteLieu(ligne = ligne, onClick = { onLieuClick(ligne.lieu.id) })
-                        }
+        Box(modifier = Modifier.fillMaxSize()) {
+            when {
+                etat.chargement -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                etat.lignes.isEmpty() -> Text(
+                    "Aucun lieu ne correspond à ces filtres",
+                    Modifier.align(Alignment.Center)
+                )
+                else -> LazyVerticalGrid(
+                    // Téléphone : 1 colonne. Tablette : 2 ou 3 colonnes, selon la largeur.
+                    columns = GridCells.Adaptive(minSize = 300.dp),
+                    modifier = Modifier.navigationBarsPadding(), // ne pas passer sous la barre du bas
+                    contentPadding = PaddingValues(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(items = etat.lignes, key = { it.lieu.id }) { ligne ->
+                        CarteLieu(ligne = ligne, onClick = { onLieuClick(ligne.lieu.id) })
                     }
                 }
             }
+        }
+    }
+}
+
+/** L'en-tête vert aux coins arrondis en bas : logo UQAC, titre, nombre de lieux, bouton carte. */
+@Composable
+fun EnTeteListe(etat: LieuxUiState, onCarteClick: () -> Unit) {
+    val nombre = etat.lignes.size
+    val positionConnue = etat.lignes.any { it.distanceMetres != null }
+    val sousTitre = buildString {
+        append(if (nombre <= 1) "$nombre lieu" else "$nombre lieux")
+        if (positionConnue) append(" · du plus proche au plus loin")
+    }
+
+    Surface(
+        color = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+        shape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .statusBarsPadding() // ne pas passer sous l'heure et la batterie
+                .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Image(
+                    painter = painterResource(R.drawable.logo_uqac),
+                    contentDescription = "UQAC",
+                    modifier = Modifier.height(24.dp)
+                )
+                Text(
+                    "  |  CAMPUS PAUSE",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+                // Bouton rond blanc qui ouvre la carte (F1)
+                FilledIconButton(
+                    onClick = onCarteClick,
+                    colors = IconButtonDefaults.filledIconButtonColors(
+                        containerColor = Color.White,
+                        contentColor = MaterialTheme.colorScheme.primary
+                    )
+                ) {
+                    Icon(Icons.Filled.Place, contentDescription = "Voir la carte")
+                }
+            }
+            Text(
+                "Où étudier ?",
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.ExtraBold
+            )
+            Text(sousTitre, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
@@ -141,14 +201,26 @@ fun BarreFiltres(filtresChoisis: Set<Filtre>, onFiltreClick: (Filtre) -> Unit) {
     Row(
         modifier = Modifier
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Filtre.entries.forEach { filtre ->
+            val choisi = filtre in filtresChoisis
             FilterChip(
-                selected = filtre in filtresChoisis,
+                selected = choisi,
                 onClick = { onFiltreClick(filtre) },
-                label = { Text(filtre.libelle) }
+                label = { Text(filtre.libelle) },
+                shape = RoundedCornerShape(50),
+                // Une coche apparaît devant un filtre choisi.
+                leadingIcon = if (choisi) {
+                    { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                } else null,
+                colors = FilterChipDefaults.filterChipColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                    selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary
+                )
             )
         }
     }
@@ -158,38 +230,74 @@ fun BarreFiltres(filtresChoisis: Set<Filtre>, onFiltreClick: (Filtre) -> Unit) {
 @Composable
 fun CarteLieu(ligne: LieuLigne, onClick: () -> Unit) {
     val lieu = ligne.lieu
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Column(
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Row(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(lieu.nom, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                if (lieu.favori) {
-                    Icon(
-                        Icons.Filled.Favorite,
-                        contentDescription = "Favori",
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-            Text("${lieu.pavillon} · ${lieu.etage}", style = MaterialTheme.typography.bodyMedium)
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            // À gauche : nom, pavillon, pastilles. weight(1f) = prend toute la place restante.
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                BadgeOuverture(ouvert = ligne.ouvert)
-                if (ligne.distanceMetres != null) {
-                    Text("${minutesAPied(ligne.distanceMetres)} min à pied", style = MaterialTheme.typography.bodyMedium)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        lieu.nom,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    if (lieu.favori) {
+                        Icon(
+                            Icons.Filled.Favorite,
+                            contentDescription = "Favori",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .padding(start = 6.dp)
+                                .size(16.dp)
+                        )
+                    }
+                }
+                Text(
+                    "${lieu.pavillon} · ${lieu.etage}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    BadgeOuverture(ouvert = ligne.ouvert)
+                    lieu.etiquettes.forEach { Etiquette(it) }
                 }
             }
-            if (lieu.etiquettes.isNotEmpty()) {
-                Text(
-                    lieu.etiquettes.joinToString(" · "),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
-                )
+            // À droite : le temps de marche dans un rond vert pâle (seulement si la position est connue).
+            if (ligne.distanceMetres != null) {
+                PastilleMinutes(minutes = minutesAPied(ligne.distanceMetres))
             }
+        }
+    }
+}
+
+/** Le rond « 2 min » à droite de la carte d'un lieu. */
+@Composable
+fun PastilleMinutes(minutes: Int) {
+    Surface(
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        modifier = Modifier.size(56.dp)
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text("$minutes", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+            Text("min", style = MaterialTheme.typography.labelSmall)
         }
     }
 }
@@ -197,7 +305,7 @@ fun CarteLieu(ligne: LieuLigne, onClick: () -> Unit) {
 @Preview(showBackground = true)
 @Composable
 fun LieuxScreenPreview() {
-    val lignes = LieuxDeDepart.lieux.map { LieuLigne(lieu = it, ouvert = it.id % 2 == 0L) }
+    val lignes = LieuxDeDepart.lieux.map { LieuLigne(lieu = it, ouvert = it.id % 2 == 0L, distanceMetres = it.id * 150f) }
     CampusPauseTheme {
         LieuxScreen(
             etat = LieuxUiState(lignes = lignes, filtres = setOf(Filtre.CALME), chargement = false),

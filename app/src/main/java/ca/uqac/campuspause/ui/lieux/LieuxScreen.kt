@@ -1,5 +1,8 @@
 package ca.uqac.campuspause.ui.lieux
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,16 +18,19 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ca.uqac.campuspause.data.LieuxDeDepart
 import ca.uqac.campuspause.model.Filtre
+import ca.uqac.campuspause.model.minutesAPied
 import ca.uqac.campuspause.ui.composants.BadgeOuverture
 import ca.uqac.campuspause.ui.theme.CampusPauseTheme
 
@@ -41,13 +48,35 @@ import ca.uqac.campuspause.ui.theme.CampusPauseTheme
 @Composable
 fun LieuxRoute(
     onLieuClick: (Long) -> Unit,
+    onCarteClick: () -> Unit,
     vm: LieuxViewModel = viewModel(factory = LieuxViewModel.Factory)
 ) {
     val etat by vm.uiState.collectAsStateWithLifecycle()
+
+    // Fenêtre Android « Autoriser la localisation ? ». La réponse arrive dans ce callback.
+    val demandePermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { reponses ->
+        if (reponses.values.any { it }) vm.actualiserPosition()
+        // Si l'utilisateur refuse, l'application fonctionne quand même (lieux triés par nom).
+    }
+
+    // Effet lancé une fois, à l'affichage de l'écran (fiche B : LaunchedEffect, pas dans le corps).
+    LaunchedEffect(Unit) {
+        if (vm.positionAutorisee()) {
+            vm.actualiserPosition()
+        } else {
+            demandePermission.launch(
+                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+            )
+        }
+    }
+
     LieuxScreen(
         etat = etat,
         onFiltreClick = vm::basculerFiltre,
-        onLieuClick = onLieuClick
+        onLieuClick = onLieuClick,
+        onCarteClick = onCarteClick
     )
 }
 
@@ -60,10 +89,20 @@ fun LieuxRoute(
 fun LieuxScreen(
     etat: LieuxUiState,
     onFiltreClick: (Filtre) -> Unit,
-    onLieuClick: (Long) -> Unit
+    onLieuClick: (Long) -> Unit,
+    onCarteClick: () -> Unit
 ) {
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Où étudier ?") }) }
+        topBar = {
+            TopAppBar(
+                title = { Text("Où étudier ?") },
+                actions = {
+                    IconButton(onClick = onCarteClick) {
+                        Icon(Icons.Filled.Place, contentDescription = "Voir la carte")
+                    }
+                }
+            )
+        }
     ) { marges ->
         Column(
             modifier = Modifier
@@ -135,7 +174,15 @@ fun CarteLieu(ligne: LieuLigne, onClick: () -> Unit) {
                 }
             }
             Text("${lieu.pavillon} · ${lieu.etage}", style = MaterialTheme.typography.bodyMedium)
-            BadgeOuverture(ouvert = ligne.ouvert)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                BadgeOuverture(ouvert = ligne.ouvert)
+                if (ligne.distanceMetres != null) {
+                    Text("${minutesAPied(ligne.distanceMetres)} min à pied", style = MaterialTheme.typography.bodyMedium)
+                }
+            }
             if (lieu.etiquettes.isNotEmpty()) {
                 Text(
                     lieu.etiquettes.joinToString(" · "),
@@ -155,7 +202,8 @@ fun LieuxScreenPreview() {
         LieuxScreen(
             etat = LieuxUiState(lignes = lignes, filtres = setOf(Filtre.CALME), chargement = false),
             onFiltreClick = {},
-            onLieuClick = {}
+            onLieuClick = {},
+            onCarteClick = {}
         )
     }
 }

@@ -6,8 +6,11 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import ca.uqac.campuspause.CampusPauseApplication
+import ca.uqac.campuspause.data.FournisseurPosition
 import ca.uqac.campuspause.data.LieuxRepository
 import ca.uqac.campuspause.model.Filtre
+import ca.uqac.campuspause.model.Position
+import ca.uqac.campuspause.model.distanceMetres
 import ca.uqac.campuspause.model.estOuvert
 import ca.uqac.campuspause.model.filtrer
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,19 +24,29 @@ import java.time.LocalDateTime
 
 /**
  * Prépare l'état de l'écran des lieux (fiche C, modules 6 et 7).
- * combine() fusionne les lieux du Repository et les filtres choisis :
- * si l'un des deux change, l'écran est recalculé (comme LivresViewModel, fiche D 4.1).
+ * combine() fusionne trois sources : les lieux du Repository, les filtres choisis
+ * et la position. Si l'une change, l'écran est recalculé (comme LivresViewModel, fiche D 4.1).
  */
-class LieuxViewModel(private val repository: LieuxRepository) : ViewModel() {
+class LieuxViewModel(
+    private val repository: LieuxRepository,
+    private val fournisseurPosition: FournisseurPosition
+) : ViewModel() {
 
     private val filtres = MutableStateFlow<Set<Filtre>>(emptySet())
+    private val position = MutableStateFlow<Position?>(null)
 
     val uiState: StateFlow<LieuxUiState> =
-        combine(repository.lieux, filtres) { lieux, filtresChoisis ->
+        combine(repository.lieux, filtres, position) { lieux, filtresChoisis, maPosition ->
             val maintenant = LocalDateTime.now()
-            val lignes = filtrer(lieux, filtresChoisis, maintenant).map { lieu ->
-                LieuLigne(lieu = lieu, ouvert = estOuvert(lieu, maintenant))
-            }
+            val lignes = filtrer(lieux, filtresChoisis, maintenant)
+                .map { lieu ->
+                    LieuLigne(
+                        lieu = lieu,
+                        ouvert = estOuvert(lieu, maintenant),
+                        distanceMetres = maPosition?.let { distanceMetres(it, lieu) }
+                    )
+                }
+                .sortedBy { it.distanceMetres ?: 0f } // du plus proche au plus loin
             LieuxUiState(lignes = lignes, filtres = filtresChoisis, chargement = false)
         }.stateIn(
             scope = viewModelScope,
@@ -53,12 +66,24 @@ class LieuxViewModel(private val repository: LieuxRepository) : ViewModel() {
         }
     }
 
+    fun positionAutorisee(): Boolean = fournisseurPosition.estAutorise()
+
+    /** Demande la position ; à son arrivée, combine() recalcule les distances et le tri. */
+    fun actualiserPosition() {
+        fournisseurPosition.demanderPosition { nouvellePosition ->
+            position.value = nouvellePosition
+        }
+    }
+
     companion object {
         /** viewModel() seul ne sait pas passer le Repository : il faut une Factory (fiche C, 7.4). */
         val Factory = viewModelFactory {
             initializer {
                 val application = this[APPLICATION_KEY] as CampusPauseApplication
-                LieuxViewModel(application.container.lieuxRepository)
+                LieuxViewModel(
+                    application.container.lieuxRepository,
+                    application.container.fournisseurPosition
+                )
             }
         }
     }

@@ -6,7 +6,8 @@ import ca.uqac.campuspause.model.Lieu
 /** Un lieu prêt à être affiché, avec ce qui est calculé (comme LivreLigne dans le cours). */
 data class LieuLigne(
     val lieu: Lieu,
-    val ouvert: Boolean
+    val ouvert: Boolean,
+    val distanceMetres: Float? = null // null tant que la position est inconnue
 )
 
 /** La « photographie » de ce qu'affiche l'écran des lieux (fiche C, module 5). */

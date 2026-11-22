@@ -1,6 +1,7 @@
 package ca.uqac.campuspause.di
 
 import android.content.Context
+import ca.uqac.campuspause.data.FournisseurPosition
 import ca.uqac.campuspause.data.LieuxRepository
 import ca.uqac.campuspause.data.RepositoryRoom
 import ca.uqac.campuspause.data.local.CampusDatabase
@@ -14,4 +15,6 @@ class AppContainer(context: Context) {
 
     // Avant : RepositoryMemoire(). Les ViewModels ne changent pas : ils dépendent de l'interface.
     val lieuxRepository: LieuxRepository = RepositoryRoom(database.lieuDao())
+
+    val fournisseurPosition = FournisseurPosition(context)
 }

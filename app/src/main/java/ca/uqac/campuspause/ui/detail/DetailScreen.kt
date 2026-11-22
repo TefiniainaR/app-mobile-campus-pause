@@ -1,29 +1,36 @@
 package ca.uqac.campuspause.ui.detail
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -31,6 +38,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import ca.uqac.campuspause.data.LieuxDeDepart
 import ca.uqac.campuspause.model.Lieu
 import ca.uqac.campuspause.ui.composants.BadgeOuverture
+import ca.uqac.campuspause.ui.composants.Etiquette
 import ca.uqac.campuspause.ui.theme.CampusPauseTheme
 
 @Composable
@@ -43,87 +51,144 @@ fun DetailRoute(
 }
 
 /** F3 : la fiche d'un lieu. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DetailScreen(etat: DetailUiState, onRetour: () -> Unit, onFavoriClick: () -> Unit) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(etat.lieu?.nom ?: "") },
-                navigationIcon = {
-                    IconButton(onClick = onRetour) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour")
-                    }
-                },
-                actions = {
-                    // F4 : cœur plein = favori, cœur vide = pas favori.
-                    val favori = etat.lieu?.favori == true
-                    IconButton(onClick = onFavoriClick) {
-                        Icon(
-                            imageVector = if (favori) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                            contentDescription = if (favori) "Retirer des favoris" else "Ajouter aux favoris",
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
-            )
-        }
-    ) { marges ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(marges)
-        ) {
+    // Pas de TopAppBar : l'en-tête vert (EnTeteFiche) contient le retour et le cœur.
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        EnTeteFiche(
+            lieu = etat.lieu,
+            ouvert = etat.ouvert,
+            onRetour = onRetour,
+            onFavoriClick = onFavoriClick
+        )
+        Box(modifier = Modifier.fillMaxSize()) {
             val lieu = etat.lieu
             when {
                 etat.chargement -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                 lieu == null -> Text("Lieu introuvable", Modifier.align(Alignment.Center))
-                else -> ContenuFiche(lieu = lieu, ouvert = etat.ouvert)
+                else -> ContenuFiche(lieu = lieu)
+            }
+        }
+    }
+}
+
+/** Le bloc vert du haut : bouton retour, cœur (F4), nom du lieu et badge Ouvert/Fermé. */
+@Composable
+fun EnTeteFiche(lieu: Lieu?, ouvert: Boolean, onRetour: () -> Unit, onFavoriClick: () -> Unit) {
+    Surface(
+        color = MaterialTheme.colorScheme.primary,
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+        shape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .statusBarsPadding()
+                .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                // Bouton retour : rond blanc transparent
+                FilledIconButton(
+                    onClick = onRetour,
+                    colors = IconButtonDefaults.filledIconButtonColors(
+                        containerColor = Color.White.copy(alpha = 0.2f),
+                        contentColor = Color.White
+                    )
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour")
+                }
+                Spacer(Modifier.weight(1f)) // pousse le cœur tout à droite
+                if (lieu != null) {
+                    // F4 : cœur plein = favori, cœur vide = pas favori.
+                    FilledIconButton(
+                        onClick = onFavoriClick,
+                        colors = IconButtonDefaults.filledIconButtonColors(
+                            containerColor = Color.White,
+                            contentColor = MaterialTheme.colorScheme.primary
+                        )
+                    ) {
+                        Icon(
+                            imageVector = if (lieu.favori) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                            contentDescription = if (lieu.favori) "Retirer des favoris" else "Ajouter aux favoris"
+                        )
+                    }
+                }
+            }
+            if (lieu != null) {
+                Text(
+                    lieu.nom,
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.ExtraBold
+                )
+                BadgeOuverture(ouvert = ouvert)
             }
         }
     }
 }
 
 @Composable
-fun ContenuFiche(lieu: Lieu, ouvert: Boolean) {
+fun ContenuFiche(lieu: Lieu) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(20.dp),
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(lieu.nom, style = MaterialTheme.typography.headlineSmall)
-        BadgeOuverture(ouvert = ouvert)
-        if (lieu.etiquettes.isNotEmpty()) {
-            Text(
-                lieu.etiquettes.joinToString(" · "),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            lieu.etiquettes.forEach { Etiquette(it) }
+        }
+        Tuile(titre = "OÙ", texte = "${lieu.pavillon}, ${lieu.etage}")
+        Tuile(titre = "COMMENT LE TROUVER", texte = lieu.reperes)
+        // Les deux horaires côte à côte, sur fond vert pâle.
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Tuile(
+                titre = "LUN. À VEN.",
+                texte = "${lieu.ouvertureSemaine} – ${lieu.fermetureSemaine}",
+                horaire = true,
+                modifier = Modifier.weight(1f)
+            )
+            Tuile(
+                titre = "SAM. ET DIM.",
+                texte = if (lieu.ouvertureWeekend == null || lieu.fermetureWeekend == null) "Fermé"
+                else "${lieu.ouvertureWeekend} – ${lieu.fermetureWeekend}",
+                horaire = true,
+                modifier = Modifier.weight(1f)
             )
         }
-        HorizontalDivider()
-        Information(titre = "Où", texte = "${lieu.pavillon}, ${lieu.etage}")
-        Information(titre = "Comment le trouver", texte = lieu.reperes)
-        HorizontalDivider()
-        Information(
-            titre = "Du lundi au vendredi",
-            texte = "${lieu.ouvertureSemaine} à ${lieu.fermetureSemaine}"
-        )
-        Information(
-            titre = "Samedi et dimanche",
-            texte = if (lieu.ouvertureWeekend == null || lieu.fermetureWeekend == null) "Fermé"
-            else "${lieu.ouvertureWeekend} à ${lieu.fermetureWeekend}"
-        )
     }
 }
 
-/** Un petit titre et son texte, réutilisé plusieurs fois dans la fiche. */
+/**
+ * Une tuile : un petit titre en majuscules et son texte.
+ * Tuile blanche bordée pour les informations, vert pâle (horaire = true) pour les horaires.
+ */
 @Composable
-fun Information(titre: String, texte: String) {
-    Column {
-        Text(titre, style = MaterialTheme.typography.titleSmall)
-        Text(texte, style = MaterialTheme.typography.bodyLarge)
+fun Tuile(titre: String, texte: String, modifier: Modifier = Modifier, horaire: Boolean = false) {
+    val couleurs = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = if (horaire) couleurs.secondaryContainer else couleurs.surface,
+        contentColor = if (horaire) couleurs.onSecondaryContainer else couleurs.onSurface,
+        border = if (horaire) null else BorderStroke(1.dp, couleurs.outlineVariant)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(titre, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+            Text(
+                texte,
+                style = if (horaire) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyLarge,
+                fontWeight = if (horaire) FontWeight.ExtraBold else FontWeight.Medium
+            )
+        }
     }
 }
 

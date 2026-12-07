@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -18,6 +19,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Place
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -30,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -47,12 +51,23 @@ fun DetailRoute(
     vm: DetailViewModel = viewModel(factory = DetailViewModel.Factory)
 ) {
     val etat by vm.uiState.collectAsStateWithLifecycle()
-    DetailScreen(etat = etat, onRetour = onRetour, onFavoriClick = vm::basculerFavori)
+    val context = LocalContext.current // nécessaire pour lancer une autre application (F6)
+    DetailScreen(
+        etat = etat,
+        onRetour = onRetour,
+        onFavoriClick = vm::basculerFavori,
+        onYAllerClick = { lieu -> ouvrirItineraire(context, lieu) }
+    )
 }
 
 /** F3 : la fiche d'un lieu. */
 @Composable
-fun DetailScreen(etat: DetailUiState, onRetour: () -> Unit, onFavoriClick: () -> Unit) {
+fun DetailScreen(
+    etat: DetailUiState,
+    onRetour: () -> Unit,
+    onFavoriClick: () -> Unit,
+    onYAllerClick: (Lieu) -> Unit
+) {
     // Pas de TopAppBar : l'en-tête vert (EnTeteFiche) contient le retour et le cœur.
     Column(
         modifier = Modifier
@@ -69,7 +84,7 @@ fun DetailScreen(etat: DetailUiState, onRetour: () -> Unit, onFavoriClick: () ->
             when {
                 etat.chargement -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                 lieu == null -> Text("Lieu introuvable", Modifier.align(Alignment.Center))
-                else -> ContenuFiche(lieu = lieu)
+                else -> ContenuFiche(lieu = lieu, onYAllerClick = { onYAllerClick(lieu) })
             }
         }
     }
@@ -149,7 +164,7 @@ fun EnTeteFiche(etat: DetailUiState, onRetour: () -> Unit, onFavoriClick: () -> 
 }
 
 @Composable
-fun ContenuFiche(lieu: Lieu) {
+fun ContenuFiche(lieu: Lieu, onYAllerClick: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -162,6 +177,12 @@ fun ContenuFiche(lieu: Lieu) {
         }
         Tuile(titre = "OÙ", texte = "${lieu.pavillon}, ${lieu.etage}")
         Tuile(titre = "COMMENT LE TROUVER", texte = lieu.reperes)
+        // F6 : ouvre l'itinéraire à pied dans l'application de cartes.
+        Button(onClick = onYAllerClick, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Filled.Place, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text("Y aller à pied")
+        }
         // Les deux horaires côte à côte, sur fond vert pâle.
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Tuile(
@@ -222,7 +243,8 @@ fun DetailScreenPreview() {
                 chargement = false
             ),
             onRetour = {},
-            onFavoriClick = {}
+            onFavoriClick = {},
+            onYAllerClick = {}
         )
     }
 }

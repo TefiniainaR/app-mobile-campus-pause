@@ -60,8 +60,7 @@ fun DetailScreen(etat: DetailUiState, onRetour: () -> Unit, onFavoriClick: () ->
             .background(MaterialTheme.colorScheme.background)
     ) {
         EnTeteFiche(
-            lieu = etat.lieu,
-            ouvert = etat.ouvert,
+            etat = etat,
             onRetour = onRetour,
             onFavoriClick = onFavoriClick
         )
@@ -76,9 +75,13 @@ fun DetailScreen(etat: DetailUiState, onRetour: () -> Unit, onFavoriClick: () ->
     }
 }
 
-/** Le bloc vert du haut : bouton retour, cœur (F4), nom du lieu et badge Ouvert/Fermé. */
+/**
+ * Le bloc vert du haut : bouton retour, cœur (F4), nom du lieu, badge Ouvert/Fermé,
+ * « Ouvert jusqu'à… » et le temps de marche.
+ */
 @Composable
-fun EnTeteFiche(lieu: Lieu?, ouvert: Boolean, onRetour: () -> Unit, onFavoriClick: () -> Unit) {
+fun EnTeteFiche(etat: DetailUiState, onRetour: () -> Unit, onFavoriClick: () -> Unit) {
+    val lieu = etat.lieu
     Surface(
         color = MaterialTheme.colorScheme.primary,
         contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -125,7 +128,21 @@ fun EnTeteFiche(lieu: Lieu?, ouvert: Boolean, onRetour: () -> Unit, onFavoriClic
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.ExtraBold
                 )
-                BadgeOuverture(ouvert = ouvert)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    BadgeOuverture(ouvert = etat.ouvert)
+                    Text(etat.texteOuverture, style = MaterialTheme.typography.bodyMedium)
+                }
+                // Le temps de marche, seulement si la position est connue.
+                if (etat.minutesAPied != null) {
+                    Text(
+                        "${etat.minutesAPied} min à pied",
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
         }
     }
@@ -197,7 +214,13 @@ fun Tuile(titre: String, texte: String, modifier: Modifier = Modifier, horaire: 
 fun DetailScreenPreview() {
     CampusPauseTheme {
         DetailScreen(
-            etat = DetailUiState(lieu = LieuxDeDepart.lieux.first(), ouvert = true, chargement = false),
+            etat = DetailUiState(
+                lieu = LieuxDeDepart.lieux.first(),
+                ouvert = true,
+                texteOuverture = "Ouvert jusqu'à 21:00",
+                minutesAPied = 3,
+                chargement = false
+            ),
             onRetour = {},
             onFavoriClick = {}
         )

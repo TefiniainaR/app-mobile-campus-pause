@@ -10,17 +10,37 @@ import java.time.LocalTime
  * stocké : il est calculé à partir des horaires et de l'heure actuelle.
  */
 
-/** F3 : le lieu est-il ouvert à ce moment précis ? */
-fun estOuvert(lieu: Lieu, maintenant: LocalDateTime): Boolean {
+/** Les horaires du jour : ceux du week-end le samedi et le dimanche, sinon ceux de la semaine. */
+private fun horairesDuJour(lieu: Lieu, maintenant: LocalDateTime): Pair<String?, String?> {
     val weekend = maintenant.dayOfWeek == DayOfWeek.SATURDAY ||
         maintenant.dayOfWeek == DayOfWeek.SUNDAY
+    return if (weekend) lieu.ouvertureWeekend to lieu.fermetureWeekend
+    else lieu.ouvertureSemaine to lieu.fermetureSemaine
+}
 
-    val ouverture = if (weekend) lieu.ouvertureWeekend else lieu.ouvertureSemaine
-    val fermeture = if (weekend) lieu.fermetureWeekend else lieu.fermetureSemaine
+/** F3 : le lieu est-il ouvert à ce moment précis ? */
+fun estOuvert(lieu: Lieu, maintenant: LocalDateTime): Boolean {
+    val (ouverture, fermeture) = horairesDuJour(lieu, maintenant)
     if (ouverture == null || fermeture == null) return false // fermé ce jour-là
 
     val heure = maintenant.toLocalTime()
     return heure >= LocalTime.parse(ouverture) && heure < LocalTime.parse(fermeture)
+}
+
+/**
+ * F3 : la phrase affichée dans la fiche, à côté de la pastille Ouvert / Fermé.
+ * Exemples : « Ouvert jusqu'à 22:30 », « Ouvre à 07:30 », « Fermé aujourd'hui ».
+ */
+fun texteOuverture(lieu: Lieu, maintenant: LocalDateTime): String {
+    val (ouverture, fermeture) = horairesDuJour(lieu, maintenant)
+    if (ouverture == null || fermeture == null) return "Fermé aujourd'hui"
+
+    val heure = maintenant.toLocalTime()
+    return when {
+        heure < LocalTime.parse(ouverture) -> "Ouvre à $ouverture"
+        heure < LocalTime.parse(fermeture) -> "Ouvert jusqu'à $fermeture"
+        else -> "Fermé pour aujourd'hui"
+    }
 }
 
 /** Le lieu respecte-t-il ce filtre ? */

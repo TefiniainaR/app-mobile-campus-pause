@@ -9,12 +9,18 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.toRoute
 import ca.uqac.campuspause.CampusPauseApplication
+import ca.uqac.campuspause.data.FournisseurPosition
 import ca.uqac.campuspause.data.LieuxRepository
+import ca.uqac.campuspause.model.Position
+import ca.uqac.campuspause.model.distanceMetres
 import ca.uqac.campuspause.model.estOuvert
+import ca.uqac.campuspause.model.minutesAPied
+import ca.uqac.campuspause.model.texteOuverture
 import ca.uqac.campuspause.navigation.DetailLieu
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
@@ -26,16 +32,23 @@ import java.time.LocalDateTime
  */
 class DetailViewModel(
     savedStateHandle: SavedStateHandle,
-    private val repository: LieuxRepository
+    private val repository: LieuxRepository,
+    fournisseurPosition: FournisseurPosition
 ) : ViewModel() {
 
     private val lieuId: Long = savedStateHandle.toRoute<DetailLieu>().lieuId
+    private val position = MutableStateFlow<Position?>(null)
 
-    val uiState: StateFlow<DetailUiState> = repository.lieu(lieuId)
-        .map { lieu ->
+    // Comme dans la liste : combine() recalcule la fiche quand le lieu OU la position change.
+    val uiState: StateFlow<DetailUiState> =
+        combine(repository.lieu(lieuId), position) { lieu, maPosition ->
+            val maintenant = LocalDateTime.now()
             DetailUiState(
                 lieu = lieu,
-                ouvert = lieu != null && estOuvert(lieu, LocalDateTime.now()),
+                ouvert = lieu != null && estOuvert(lieu, maintenant),
+                texteOuverture = if (lieu != null) texteOuverture(lieu, maintenant) else "",
+                minutesAPied = if (lieu != null && maPosition != null)
+                    minutesAPied(distanceMetres(maPosition, lieu)) else null,
                 chargement = false
             )
         }
@@ -44,6 +57,13 @@ class DetailViewModel(
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = DetailUiState()
         )
+
+    init {
+        // La permission a déjà été demandée sur l'écran des lieux : sans elle, rien ne se passe.
+        fournisseurPosition.demanderPosition { nouvellePosition ->
+            position.value = nouvellePosition
+        }
+    }
 
     /** Intention de l'écran (F4) : ajouter ou retirer ce lieu des favoris. */
     fun basculerFavori() {
@@ -57,7 +77,11 @@ class DetailViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val application = this[APPLICATION_KEY] as CampusPauseApplication
-                DetailViewModel(createSavedStateHandle(), application.container.lieuxRepository)
+                DetailViewModel(
+                    createSavedStateHandle(),
+                    application.container.lieuxRepository,
+                    application.container.fournisseurPosition
+                )
             }
         }
     }

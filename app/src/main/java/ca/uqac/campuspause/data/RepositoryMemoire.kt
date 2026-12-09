@@ -1,5 +1,6 @@
 package ca.uqac.campuspause.data
 
+import ca.uqac.campuspause.model.Avis
 import ca.uqac.campuspause.model.Lieu
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,5 +29,15 @@ class RepositoryMemoire : LieuxRepository {
         _lieux.update { liste ->
             liste.map { lieu -> if (lieu.id == id) lieu.copy(favori = favori) else lieu }
         }
+    }
+
+    // F7 : les avis en mémoire. Room numérote les avis ; ici, on le fait nous-mêmes.
+    private val _avis = MutableStateFlow<List<Avis>>(emptyList())
+
+    override fun avis(lieuId: Long): Flow<List<Avis>> =
+        _avis.map { liste -> liste.filter { it.lieuId == lieuId }.sortedByDescending { it.dateMillis } }
+
+    override suspend fun ajouterAvis(avis: Avis) {
+        _avis.update { liste -> liste + avis.copy(id = liste.size + 1L) }
     }
 }

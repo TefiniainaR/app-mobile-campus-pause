@@ -11,10 +11,13 @@ import androidx.navigation.toRoute
 import ca.uqac.campuspause.CampusPauseApplication
 import ca.uqac.campuspause.data.FournisseurPosition
 import ca.uqac.campuspause.data.LieuxRepository
+import ca.uqac.campuspause.model.Avis
 import ca.uqac.campuspause.model.Position
+import ca.uqac.campuspause.model.avisValide
 import ca.uqac.campuspause.model.distanceMetres
 import ca.uqac.campuspause.model.estOuvert
 import ca.uqac.campuspause.model.minutesAPied
+import ca.uqac.campuspause.model.noteMoyenne
 import ca.uqac.campuspause.model.texteOuverture
 import ca.uqac.campuspause.navigation.DetailLieu
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,9 +42,10 @@ class DetailViewModel(
     private val lieuId: Long = savedStateHandle.toRoute<DetailLieu>().lieuId
     private val position = MutableStateFlow<Position?>(null)
 
-    // Comme dans la liste : combine() recalcule la fiche quand le lieu OU la position change.
+    // Comme dans la liste : combine() recalcule la fiche quand le lieu, la position
+    // OU les avis changent (trois sources).
     val uiState: StateFlow<DetailUiState> =
-        combine(repository.lieu(lieuId), position) { lieu, maPosition ->
+        combine(repository.lieu(lieuId), position, repository.avis(lieuId)) { lieu, maPosition, avis ->
             val maintenant = LocalDateTime.now()
             DetailUiState(
                 lieu = lieu,
@@ -49,6 +53,8 @@ class DetailViewModel(
                 texteOuverture = if (lieu != null) texteOuverture(lieu, maintenant) else "",
                 minutesAPied = if (lieu != null && maPosition != null)
                     minutesAPied(distanceMetres(maPosition, lieu)) else null,
+                avis = avis,
+                noteMoyenne = noteMoyenne(avis),
                 chargement = false
             )
         }
@@ -71,6 +77,26 @@ class DetailViewModel(
         viewModelScope.launch {
             repository.changerFavori(lieu.id, !lieu.favori)
         }
+    }
+
+    /**
+     * F7 : intention de l'écran « publier un avis ».
+     * Renvoie false si l'avis n'est pas valable (pas de note, commentaire trop long) :
+     * l'écran peut alors garder le formulaire tel quel.
+     */
+    fun publierAvis(note: Int, commentaire: String): Boolean {
+        if (!avisValide(note, commentaire)) return false
+        viewModelScope.launch {
+            repository.ajouterAvis(
+                Avis(
+                    lieuId = lieuId,
+                    note = note,
+                    commentaire = commentaire.trim(),
+                    dateMillis = System.currentTimeMillis()
+                )
+            )
+        }
+        return true
     }
 
     companion object {

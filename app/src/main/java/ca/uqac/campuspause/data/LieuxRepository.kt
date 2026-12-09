@@ -1,5 +1,6 @@
 package ca.uqac.campuspause.data
 
+import ca.uqac.campuspause.model.Avis
 import ca.uqac.campuspause.model.Lieu
 import kotlinx.coroutines.flow.Flow
 
@@ -20,4 +21,10 @@ interface LieuxRepository {
 
     /** F4 : ajoute (favori = true) ou retire (favori = false) un lieu des favoris. */
     suspend fun changerFavori(id: Long, favori: Boolean)
+
+    /** F7 : les avis d'un lieu, du plus récent au plus ancien. */
+    fun avis(lieuId: Long): Flow<List<Avis>>
+
+    /** F7 : enregistre un nouvel avis. */
+    suspend fun ajouterAvis(avis: Avis)
 }

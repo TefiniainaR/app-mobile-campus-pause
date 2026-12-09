@@ -1,6 +1,8 @@
 package ca.uqac.campuspause.data
 
+import ca.uqac.campuspause.data.local.AvisEntity
 import ca.uqac.campuspause.data.local.LieuEntity
+import ca.uqac.campuspause.model.Avis
 import ca.uqac.campuspause.model.Lieu
 
 /*
@@ -25,4 +27,13 @@ fun Lieu.versEntity(): LieuEntity = LieuEntity(
     ouvertureSemaine = ouvertureSemaine, fermetureSemaine = fermetureSemaine,
     ouvertureWeekend = ouvertureWeekend, fermetureWeekend = fermetureWeekend,
     favori = favori
+)
+
+// F7 : même principe pour les avis.
+fun AvisEntity.versModele(): Avis = Avis(
+    id = id, lieuId = lieuId, note = note, commentaire = commentaire, dateMillis = dateMillis
+)
+
+fun Avis.versEntity(): AvisEntity = AvisEntity(
+    id = id, lieuId = lieuId, note = note, commentaire = commentaire, dateMillis = dateMillis
 )

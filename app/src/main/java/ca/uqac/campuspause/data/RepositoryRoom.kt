@@ -1,6 +1,8 @@
 package ca.uqac.campuspause.data
 
+import ca.uqac.campuspause.data.local.AvisDao
 import ca.uqac.campuspause.data.local.LieuDao
+import ca.uqac.campuspause.model.Avis
 import ca.uqac.campuspause.model.Lieu
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -9,7 +11,10 @@ import kotlinx.coroutines.flow.map
  * Le Repository qui utilise Room : les données sont conservées dans SQLite,
  * même après la fermeture de l'application.
  */
-class RepositoryRoom(private val dao: LieuDao) : LieuxRepository {
+class RepositoryRoom(
+    private val dao: LieuDao,
+    private val avisDao: AvisDao
+) : LieuxRepository {
 
     override val lieux: Flow<List<Lieu>> =
         dao.observerLieux().map { entites -> entites.map { it.versModele() } }
@@ -27,5 +32,12 @@ class RepositoryRoom(private val dao: LieuDao) : LieuxRepository {
     override suspend fun changerFavori(id: Long, favori: Boolean) {
         dao.changerFavori(id, favori)
         // Room réémet alors la liste : la fiche ET la liste se mettent à jour toutes seules.
+    }
+
+    override fun avis(lieuId: Long): Flow<List<Avis>> =
+        avisDao.observerAvis(lieuId).map { entites -> entites.map { it.versModele() } }
+
+    override suspend fun ajouterAvis(avis: Avis) {
+        avisDao.ajouter(avis.versEntity())
     }
 }

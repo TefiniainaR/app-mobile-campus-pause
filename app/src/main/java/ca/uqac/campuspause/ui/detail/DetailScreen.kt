@@ -56,7 +56,8 @@ fun DetailRoute(
         etat = etat,
         onRetour = onRetour,
         onFavoriClick = vm::basculerFavori,
-        onYAllerClick = { lieu -> ouvrirItineraire(context, lieu) }
+        onYAllerClick = { lieu -> ouvrirItineraire(context, lieu) },
+        onPublierAvis = vm::publierAvis
     )
 }
 
@@ -66,7 +67,8 @@ fun DetailScreen(
     etat: DetailUiState,
     onRetour: () -> Unit,
     onFavoriClick: () -> Unit,
-    onYAllerClick: (Lieu) -> Unit
+    onYAllerClick: (Lieu) -> Unit,
+    onPublierAvis: (note: Int, commentaire: String) -> Boolean
 ) {
     // Pas de TopAppBar : l'en-tête vert (EnTeteFiche) contient le retour et le cœur.
     Column(
@@ -84,7 +86,12 @@ fun DetailScreen(
             when {
                 etat.chargement -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                 lieu == null -> Text("Lieu introuvable", Modifier.align(Alignment.Center))
-                else -> ContenuFiche(lieu = lieu, onYAllerClick = { onYAllerClick(lieu) })
+                else -> ContenuFiche(
+                    lieu = lieu,
+                    etat = etat,
+                    onYAllerClick = { onYAllerClick(lieu) },
+                    onPublierAvis = onPublierAvis
+                )
             }
         }
     }
@@ -164,7 +171,12 @@ fun EnTeteFiche(etat: DetailUiState, onRetour: () -> Unit, onFavoriClick: () -> 
 }
 
 @Composable
-fun ContenuFiche(lieu: Lieu, onYAllerClick: () -> Unit) {
+fun ContenuFiche(
+    lieu: Lieu,
+    etat: DetailUiState,
+    onYAllerClick: () -> Unit,
+    onPublierAvis: (note: Int, commentaire: String) -> Boolean
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -199,6 +211,8 @@ fun ContenuFiche(lieu: Lieu, onYAllerClick: () -> Unit) {
                 modifier = Modifier.weight(1f)
             )
         }
+        // F7 : les avis des étudiants.
+        SectionAvis(avis = etat.avis, noteMoyenne = etat.noteMoyenne, onPublier = onPublierAvis)
     }
 }
 
@@ -244,7 +258,8 @@ fun DetailScreenPreview() {
             ),
             onRetour = {},
             onFavoriClick = {},
-            onYAllerClick = {}
+            onYAllerClick = {},
+            onPublierAvis = { _, _ -> true }
         )
     }
 }

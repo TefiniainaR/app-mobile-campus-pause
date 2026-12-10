@@ -13,6 +13,7 @@ import ca.uqac.campuspause.model.Position
 import ca.uqac.campuspause.model.distanceMetres
 import ca.uqac.campuspause.model.estOuvert
 import ca.uqac.campuspause.model.filtrer
+import ca.uqac.campuspause.model.suggerer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -38,7 +39,8 @@ class LieuxViewModel(
     val uiState: StateFlow<LieuxUiState> =
         combine(repository.lieux, filtres, position) { lieux, filtresChoisis, maPosition ->
             val maintenant = LocalDateTime.now()
-            val lignes = filtrer(lieux, filtresChoisis, maintenant)
+            val lieuxFiltres = filtrer(lieux, filtresChoisis, maintenant)
+            val lignes = lieuxFiltres
                 .map { lieu ->
                     LieuLigne(
                         lieu = lieu,
@@ -47,7 +49,17 @@ class LieuxViewModel(
                     )
                 }
                 .sortedBy { it.distanceMetres ?: 0f } // du plus proche au plus loin
-            LieuxUiState(lignes = lignes, filtres = filtresChoisis, chargement = false)
+            // F5 : parmi les lieux filtrés, les meilleurs pour maintenant.
+            val choisis = suggerer(lieuxFiltres, maintenant, distance = { lieu ->
+                maPosition?.let { distanceMetres(it, lieu) }
+            })
+            val suggestions = choisis.mapNotNull { lieu -> lignes.find { it.lieu.id == lieu.id } }
+            LieuxUiState(
+                lignes = lignes,
+                filtres = filtresChoisis,
+                suggestions = suggestions,
+                chargement = false
+            )
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),

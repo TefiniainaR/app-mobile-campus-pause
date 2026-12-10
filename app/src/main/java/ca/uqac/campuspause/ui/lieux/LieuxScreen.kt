@@ -29,6 +29,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -43,6 +45,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -107,13 +112,31 @@ fun LieuxScreen(
     onLieuClick: (Long) -> Unit,
     onCarteClick: () -> Unit
 ) {
+    // F5 : la fenêtre des suggestions est-elle ouverte ? (état d'interface, gardé ici)
+    var afficherSuggestions by rememberSaveable { mutableStateOf(false) }
+
+    if (afficherSuggestions) {
+        DialogueSuggestions(
+            suggestions = etat.suggestions,
+            onLieuClick = { id ->
+                afficherSuggestions = false
+                onLieuClick(id)
+            },
+            onFermer = { afficherSuggestions = false }
+        )
+    }
+
     // Pas de TopAppBar ici : on dessine notre propre en-tête vert (voir EnTeteListe).
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        EnTeteListe(etat = etat, onCarteClick = onCarteClick)
+        EnTeteListe(
+            etat = etat,
+            onCarteClick = onCarteClick,
+            onSuggestionClick = { afficherSuggestions = true }
+        )
         BarreFiltres(filtresChoisis = etat.filtres, onFiltreClick = onFiltreClick)
 
         Box(modifier = Modifier.fillMaxSize()) {
@@ -142,7 +165,7 @@ fun LieuxScreen(
 
 /** L'en-tête vert aux coins arrondis en bas : logo UQAC, titre, nombre de lieux, bouton carte. */
 @Composable
-fun EnTeteListe(etat: LieuxUiState, onCarteClick: () -> Unit) {
+fun EnTeteListe(etat: LieuxUiState, onCarteClick: () -> Unit, onSuggestionClick: () -> Unit) {
     val nombre = etat.lignes.size
     val positionConnue = etat.lignes.any { it.distanceMetres != null }
     val sousTitre = buildString {
@@ -191,6 +214,17 @@ fun EnTeteListe(etat: LieuxUiState, onCarteClick: () -> Unit) {
                 fontWeight = FontWeight.ExtraBold
             )
             Text(sousTitre, style = MaterialTheme.typography.bodyMedium)
+            // F5 : un seul bouton pour la meilleure suggestion du moment.
+            Button(
+                onClick = onSuggestionClick,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color.White,
+                    contentColor = MaterialTheme.colorScheme.primary
+                ),
+                modifier = Modifier.padding(top = 8.dp)
+            ) {
+                Text("Où étudier maintenant ?", fontWeight = FontWeight.Bold)
+            }
         }
     }
 }

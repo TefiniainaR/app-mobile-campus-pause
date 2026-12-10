@@ -14,5 +14,6 @@ data class LieuLigne(
 data class LieuxUiState(
     val lignes: List<LieuLigne> = emptyList(),
     val filtres: Set<Filtre> = emptySet(),
+    val suggestions: List<LieuLigne> = emptyList(), // F5 : au plus 3 lieux pour maintenant
     val chargement: Boolean = true
 )

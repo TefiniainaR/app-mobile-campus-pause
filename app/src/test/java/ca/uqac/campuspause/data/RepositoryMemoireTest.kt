@@ -1,5 +1,6 @@
 package ca.uqac.campuspause.data
 
+import ca.uqac.campuspause.model.Avis
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -34,5 +35,14 @@ class RepositoryMemoireTest {
         repository.changerFavori(id = 1, favori = false)
 
         assertFalse(repository.lieu(1).first()!!.favori)
+    }
+
+    @Test
+    fun unAvisNeConcerneQueSonLieu() = runBlocking {
+        val repository = RepositoryMemoire()
+        repository.ajouterAvis(Avis(lieuId = 1, note = 5, commentaire = "Très calme", dateMillis = 1))
+
+        assertEquals(1, repository.avis(1).first().size)
+        assertEquals(0, repository.avis(2).first().size)
     }
 }

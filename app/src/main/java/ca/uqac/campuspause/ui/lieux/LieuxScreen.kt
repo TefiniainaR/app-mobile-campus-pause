@@ -52,6 +52,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -211,9 +215,16 @@ fun EnTeteListe(etat: LieuxUiState, onCarteClick: () -> Unit, onSuggestionClick:
             Text(
                 "Où étudier ?",
                 style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.ExtraBold
+                fontWeight = FontWeight.ExtraBold,
+                // TalkBack annonce « titre » : on peut sauter d'un titre à l'autre.
+                modifier = Modifier.semantics { heading() }
             )
-            Text(sousTitre, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                sousTitre,
+                style = MaterialTheme.typography.bodyMedium,
+                // Quand on touche un filtre, TalkBack lit le nouveau nombre de lieux tout seul.
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+            )
             // F5 : un seul bouton pour la meilleure suggestion du moment.
             Button(
                 onClick = onSuggestionClick,

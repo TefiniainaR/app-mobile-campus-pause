@@ -25,6 +25,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ca.uqac.campuspause.model.Avis
@@ -49,7 +53,12 @@ fun SectionAvis(
     var commentaire by rememberSaveable { mutableStateOf("") }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("AVIS", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+        Text(
+            "AVIS",
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.semantics { heading() }
+        )
 
         Text(
             if (noteMoyenne == null) "Pas encore d'avis : soyez le premier !"
@@ -61,7 +70,11 @@ fun SectionAvis(
         // Les 5 étoiles : toucher la 3e donne la note 3.
         Row(verticalAlignment = Alignment.CenterVertically) {
             for (valeur in 1..5) {
-                IconButton(onClick = { note = valeur }) {
+                IconButton(
+                    onClick = { note = valeur },
+                    // TalkBack dit « sélectionné » sur l'étoile qui correspond à la note choisie.
+                    modifier = Modifier.semantics { selected = valeur == note }
+                ) {
                     Icon(
                         Icons.Filled.Star,
                         contentDescription = "Note $valeur sur 5",
@@ -107,8 +120,17 @@ fun CarteAvis(avis: Avis) {
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        // mergeDescendants : TalkBack lit l'avis d'un seul coup (note, date, commentaire).
+        Column(
+            Modifier
+                .padding(16.dp)
+                .semantics(mergeDescendants = true) {},
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.semantics { contentDescription = "Note ${avis.note} sur 5" }
+            ) {
                 for (valeur in 1..5) {
                     Icon(
                         Icons.Filled.Star,

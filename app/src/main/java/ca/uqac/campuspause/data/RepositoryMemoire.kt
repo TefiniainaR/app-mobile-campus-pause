@@ -32,6 +32,12 @@ class RepositoryMemoire : LieuxRepository {
         }
     }
 
+    override suspend fun ajouterLieu(lieu: Lieu): Long {
+        val id = (_lieux.value.maxOfOrNull { it.id } ?: 0) + 1
+        _lieux.update { liste -> liste + lieu.copy(id = id) }
+        return id
+    }
+
     // F7 : les avis en mémoire. Room numérote les avis ; ici, on le fait nous-mêmes.
     private val _avis = MutableStateFlow<List<Avis>>(emptyList())
 

@@ -20,7 +20,8 @@ data class Lieu(
     val fermetureSemaine: String,         // ex. "22:00"
     val ouvertureWeekend: String? = null, // null = fermé le week-end
     val fermetureWeekend: String? = null,
-    val favori: Boolean = false
+    val favori: Boolean = false,
+    val photo: String? = null             // F9 : chemin de la photo sur l'appareil, ou null
 ) {
     /** Les caractéristiques du lieu, en texte, pour l'affichage. */
     val etiquettes: List<String>

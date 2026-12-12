@@ -7,6 +7,7 @@ import androidx.navigation.compose.rememberNavController
 import ca.uqac.campuspause.ui.carte.CarteRoute
 import ca.uqac.campuspause.ui.detail.DetailRoute
 import ca.uqac.campuspause.ui.lieux.LieuxRoute
+import ca.uqac.campuspause.ui.proposer.ProposerRoute
 import kotlinx.serialization.Serializable
 
 // Les destinations, sous forme de routes typées (fiche D, 2.1).
@@ -19,6 +20,9 @@ data object CarteLieux
 @Serializable
 data class DetailLieu(val lieuId: Long)      // avec argument : l'identifiant seulement
 
+@Serializable
+data object ProposerLieu                     // F9
+
 /** Déclare les écrans et le passage de l'un à l'autre. */
 @Composable
 fun CampusNavigation() {
@@ -27,7 +31,8 @@ fun CampusNavigation() {
         composable<ListeLieux> {
             LieuxRoute(
                 onLieuClick = { id -> nav.navigate(DetailLieu(id)) },
-                onCarteClick = { nav.navigate(CarteLieux) }
+                onCarteClick = { nav.navigate(CarteLieux) },
+                onProposerClick = { nav.navigate(ProposerLieu) }
             )
         }
         composable<CarteLieux> {
@@ -38,6 +43,9 @@ fun CampusNavigation() {
         }
         composable<DetailLieu> {
             DetailRoute(onRetour = { nav.popBackStack() })
+        }
+        composable<ProposerLieu> {
+            ProposerRoute(onRetour = { nav.popBackStack() })
         }
     }
 }

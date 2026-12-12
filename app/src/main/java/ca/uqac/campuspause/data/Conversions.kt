@@ -20,7 +20,7 @@ fun LieuEntity.versModele(): Lieu = Lieu(
     calme = calme, prises = prises, groupe = groupe, microOndes = microOndes,
     ouvertureSemaine = ouvertureSemaine, fermetureSemaine = fermetureSemaine,
     ouvertureWeekend = ouvertureWeekend, fermetureWeekend = fermetureWeekend,
-    favori = favori
+    favori = favori, photo = photo
 )
 
 fun Lieu.versEntity(): LieuEntity = LieuEntity(
@@ -29,7 +29,7 @@ fun Lieu.versEntity(): LieuEntity = LieuEntity(
     calme = calme, prises = prises, groupe = groupe, microOndes = microOndes,
     ouvertureSemaine = ouvertureSemaine, fermetureSemaine = fermetureSemaine,
     ouvertureWeekend = ouvertureWeekend, fermetureWeekend = fermetureWeekend,
-    favori = favori
+    favori = favori, photo = photo
 )
 
 // F7 : même principe pour les avis.

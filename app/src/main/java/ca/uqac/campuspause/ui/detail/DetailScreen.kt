@@ -46,6 +46,7 @@ import ca.uqac.campuspause.model.Lieu
 import ca.uqac.campuspause.model.Niveau
 import ca.uqac.campuspause.ui.composants.BadgeOuverture
 import ca.uqac.campuspause.ui.composants.Etiquette
+import ca.uqac.campuspause.ui.composants.PhotoLieu
 import ca.uqac.campuspause.ui.theme.CampusPauseTheme
 
 @Composable
@@ -192,6 +193,9 @@ fun ContenuFiche(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        // F9 : la photo du lieu, s'il en a une (lieux proposés par les étudiants).
+        val photo = lieu.photo
+        if (photo != null) PhotoLieu(chemin = photo, description = "Photo de ${lieu.nom}")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             lieu.etiquettes.forEach { Etiquette(it) }
         }

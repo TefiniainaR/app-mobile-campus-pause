@@ -16,8 +16,8 @@ android {
         applicationId = "ca.uqac.campuspause"
         minSdk = 26 // Android 8.0 : nécessaire pour LocalTime (horaires)
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1-alpha"
+        versionCode = 2
+        versionName = "1.0"
     }
 
     compileOptions {

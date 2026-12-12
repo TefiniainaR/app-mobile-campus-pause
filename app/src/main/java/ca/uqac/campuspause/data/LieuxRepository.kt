@@ -23,6 +23,12 @@ interface LieuxRepository {
     /** F4 : ajoute (favori = true) ou retire (favori = false) un lieu des favoris. */
     suspend fun changerFavori(id: Long, favori: Boolean)
 
+    /**
+     * F9 : ajoute un lieu proposé par un étudiant. Le Repository choisit son identifiant
+     * (l'id du lieu reçu est ignoré) et le renvoie.
+     */
+    suspend fun ajouterLieu(lieu: Lieu): Long
+
     /** F7 : les avis d'un lieu, du plus récent au plus ancien. */
     fun avis(lieuId: Long): Flow<List<Avis>>
 

@@ -4,6 +4,7 @@ import android.content.Context
 import ca.uqac.campuspause.data.FournisseurPosition
 import ca.uqac.campuspause.data.LieuxRepository
 import ca.uqac.campuspause.data.RepositoryRoom
+import ca.uqac.campuspause.data.StockagePhotos
 import ca.uqac.campuspause.data.local.CampusDatabase
 
 /**
@@ -21,4 +22,7 @@ class AppContainer(context: Context) {
     )
 
     val fournisseurPosition = FournisseurPosition(context)
+
+    // F9 : enregistre les photos des lieux proposés.
+    val stockagePhotos = StockagePhotos(context)
 }

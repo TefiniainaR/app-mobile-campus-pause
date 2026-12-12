@@ -37,6 +37,12 @@ class RepositoryRoom(
         // Room réémet alors la liste : la fiche ET la liste se mettent à jour toutes seules.
     }
 
+    override suspend fun ajouterLieu(lieu: Lieu): Long {
+        val id = dao.prochainId()
+        dao.inserer(lieu.copy(id = id).versEntity())
+        return id // Room réémet la liste : le nouveau lieu apparaît partout tout seul
+    }
+
     override fun avis(lieuId: Long): Flow<List<Avis>> =
         avisDao.observerAvis(lieuId).map { entites -> entites.map { it.versModele() } }
 

@@ -26,6 +26,14 @@ interface LieuDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insererTous(lieux: List<LieuEntity>)
 
+    /** F9 : le prochain identifiant libre (le plus grand + 1). */
+    @Query("SELECT IFNULL(MAX(id), 0) + 1 FROM lieux")
+    suspend fun prochainId(): Long
+
+    /** F9 : ajoute un lieu proposé par un étudiant. */
+    @Insert
+    suspend fun inserer(lieu: LieuEntity)
+
     /** F4 : ajoute ou retire un lieu des favoris. */
     @Query("UPDATE lieux SET favori = :favori WHERE id = :id")
     suspend fun changerFavori(id: Long, favori: Boolean)

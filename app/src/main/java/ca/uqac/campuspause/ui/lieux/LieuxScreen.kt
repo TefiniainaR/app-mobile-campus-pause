@@ -26,6 +26,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Place
@@ -34,6 +35,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -74,6 +76,7 @@ import ca.uqac.campuspause.ui.theme.CampusPauseTheme
 fun LieuxRoute(
     onLieuClick: (Long) -> Unit,
     onCarteClick: () -> Unit,
+    onProposerClick: () -> Unit,
     vm: LieuxViewModel = viewModel(factory = LieuxViewModel.Factory)
 ) {
     val etat by vm.uiState.collectAsStateWithLifecycle()
@@ -101,7 +104,8 @@ fun LieuxRoute(
         etat = etat,
         onFiltreClick = vm::basculerFiltre,
         onLieuClick = onLieuClick,
-        onCarteClick = onCarteClick
+        onCarteClick = onCarteClick,
+        onProposerClick = onProposerClick
     )
 }
 
@@ -114,7 +118,8 @@ fun LieuxScreen(
     etat: LieuxUiState,
     onFiltreClick: (Filtre) -> Unit,
     onLieuClick: (Long) -> Unit,
-    onCarteClick: () -> Unit
+    onCarteClick: () -> Unit,
+    onProposerClick: () -> Unit
 ) {
     // F5 : la fenêtre des suggestions est-elle ouverte ? (état d'interface, gardé ici)
     var afficherSuggestions by rememberSaveable { mutableStateOf(false) }
@@ -130,40 +135,53 @@ fun LieuxScreen(
         )
     }
 
-    // Pas de TopAppBar ici : on dessine notre propre en-tête vert (voir EnTeteListe).
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        EnTeteListe(
-            etat = etat,
-            onCarteClick = onCarteClick,
-            onSuggestionClick = { afficherSuggestions = true }
-        )
-        BarreFiltres(filtresChoisis = etat.filtres, onFiltreClick = onFiltreClick)
+    // Une Box superpose : la liste en dessous, le bouton « Proposer un lieu » par-dessus (F9).
+    Box(modifier = Modifier.fillMaxSize()) {
+        // Pas de TopAppBar ici : on dessine notre propre en-tête vert (voir EnTeteListe).
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+        ) {
+            EnTeteListe(
+                etat = etat,
+                onCarteClick = onCarteClick,
+                onSuggestionClick = { afficherSuggestions = true }
+            )
+            BarreFiltres(filtresChoisis = etat.filtres, onFiltreClick = onFiltreClick)
 
-        Box(modifier = Modifier.fillMaxSize()) {
-            when {
-                etat.chargement -> CircularProgressIndicator(Modifier.align(Alignment.Center))
-                etat.lignes.isEmpty() -> Text(
-                    "Aucun lieu ne correspond à ces filtres",
-                    Modifier.align(Alignment.Center)
-                )
-                else -> LazyVerticalGrid(
-                    // Téléphone : 1 colonne. Tablette : 2 ou 3 colonnes, selon la largeur.
-                    columns = GridCells.Adaptive(minSize = 300.dp),
-                    modifier = Modifier.navigationBarsPadding(), // ne pas passer sous la barre du bas
-                    contentPadding = PaddingValues(16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    items(items = etat.lignes, key = { it.lieu.id }) { ligne ->
-                        CarteLieu(ligne = ligne, onClick = { onLieuClick(ligne.lieu.id) })
+            Box(modifier = Modifier.fillMaxSize()) {
+                when {
+                    etat.chargement -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                    etat.lignes.isEmpty() -> Text(
+                        "Aucun lieu ne correspond à ces filtres",
+                        Modifier.align(Alignment.Center)
+                    )
+                    else -> LazyVerticalGrid(
+                        // Téléphone : 1 colonne. Tablette : 2 ou 3 colonnes, selon la largeur.
+                        columns = GridCells.Adaptive(minSize = 300.dp),
+                        modifier = Modifier.navigationBarsPadding(), // ne pas passer sous la barre du bas
+                        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 96.dp), // place pour le bouton
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        items(items = etat.lignes, key = { it.lieu.id }) { ligne ->
+                            CarteLieu(ligne = ligne, onClick = { onLieuClick(ligne.lieu.id) })
+                        }
                     }
                 }
             }
         }
+
+        ExtendedFloatingActionButton(
+            onClick = onProposerClick,
+            icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+            text = { Text("Proposer un lieu") },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
+                .padding(16.dp)
+        )
     }
 }
 
@@ -356,7 +374,8 @@ fun LieuxScreenPreview() {
             etat = LieuxUiState(lignes = lignes, filtres = setOf(Filtre.CALME), chargement = false),
             onFiltreClick = {},
             onLieuClick = {},
-            onCarteClick = {}
+            onCarteClick = {},
+            onProposerClick = {}
         )
     }
 }

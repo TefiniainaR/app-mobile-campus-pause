@@ -24,5 +24,6 @@ data class LieuEntity(
     val fermetureSemaine: String,
     val ouvertureWeekend: String?,
     val fermetureWeekend: String?,
-    val favori: Boolean
+    val favori: Boolean,
+    val photo: String? = null // F9 (version 4 de la base)
 )

@@ -9,6 +9,7 @@ import androidx.room.RoomDatabase
 /*
  * Version 2 (commit 13) : ajout de la table « avis ».
  * Version 3 (commit 16) : ajout de la table « signalements » (affluence).
+ * Version 4 (commit 18) : nouvelle colonne « photo » dans la table « lieux ».
  * Quand on change la structure de la base, on augmente le numéro de version.
  * fallbackToDestructiveMigration : si la base de l'appareil est plus ancienne, Room l'efface
  * et la recrée (les favoris sont perdus une fois). Pour un projet de cours, c'est acceptable ;
@@ -16,7 +17,7 @@ import androidx.room.RoomDatabase
  */
 @Database(
     entities = [LieuEntity::class, AvisEntity::class, SignalementEntity::class],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class CampusDatabase : RoomDatabase() {

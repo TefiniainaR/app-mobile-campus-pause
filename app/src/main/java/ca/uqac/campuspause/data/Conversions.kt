@@ -2,10 +2,12 @@ package ca.uqac.campuspause.data
 
 import ca.uqac.campuspause.data.local.AvisEntity
 import ca.uqac.campuspause.data.local.LieuEntity
+import ca.uqac.campuspause.data.local.SessionEntity
 import ca.uqac.campuspause.data.local.SignalementEntity
 import ca.uqac.campuspause.model.Avis
 import ca.uqac.campuspause.model.Lieu
 import ca.uqac.campuspause.model.Niveau
+import ca.uqac.campuspause.model.SessionEtude
 import ca.uqac.campuspause.model.Signalement
 
 /*
@@ -48,4 +50,13 @@ fun SignalementEntity.versModele(): Signalement = Signalement(
 
 fun Signalement.versEntity(): SignalementEntity = SignalementEntity(
     id = id, lieuId = lieuId, niveau = niveau.name, dateMillis = dateMillis
+)
+
+// F10 : les sessions d'étude.
+fun SessionEntity.versModele(): SessionEtude = SessionEtude(
+    id = id, lieuId = lieuId, debutMillis = debutMillis, minutes = minutes
+)
+
+fun SessionEtude.versEntity(): SessionEntity = SessionEntity(
+    id = id, lieuId = lieuId, debutMillis = debutMillis, minutes = minutes
 )

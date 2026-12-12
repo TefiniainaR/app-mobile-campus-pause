@@ -2,9 +2,11 @@ package ca.uqac.campuspause.data
 
 import ca.uqac.campuspause.data.local.AvisDao
 import ca.uqac.campuspause.data.local.LieuDao
+import ca.uqac.campuspause.data.local.SessionDao
 import ca.uqac.campuspause.data.local.SignalementDao
 import ca.uqac.campuspause.model.Avis
 import ca.uqac.campuspause.model.Lieu
+import ca.uqac.campuspause.model.SessionEtude
 import ca.uqac.campuspause.model.Signalement
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -16,7 +18,8 @@ import kotlinx.coroutines.flow.map
 class RepositoryRoom(
     private val dao: LieuDao,
     private val avisDao: AvisDao,
-    private val signalementDao: SignalementDao
+    private val signalementDao: SignalementDao,
+    private val sessionDao: SessionDao
 ) : LieuxRepository {
 
     override val lieux: Flow<List<Lieu>> =
@@ -55,5 +58,12 @@ class RepositoryRoom(
 
     override suspend fun signaler(signalement: Signalement) {
         signalementDao.ajouter(signalement.versEntity())
+    }
+
+    override val sessions: Flow<List<SessionEtude>> =
+        sessionDao.observerSessions().map { entites -> entites.map { it.versModele() } }
+
+    override suspend fun ajouterSession(session: SessionEtude) {
+        sessionDao.ajouter(session.versEntity())
     }
 }

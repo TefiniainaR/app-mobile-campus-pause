@@ -2,6 +2,7 @@ package ca.uqac.campuspause.data
 
 import ca.uqac.campuspause.model.Avis
 import ca.uqac.campuspause.model.Lieu
+import ca.uqac.campuspause.model.SessionEtude
 import ca.uqac.campuspause.model.Signalement
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -56,5 +57,13 @@ class RepositoryMemoire : LieuxRepository {
 
     override suspend fun signaler(signalement: Signalement) {
         _signalements.update { liste -> liste + signalement.copy(id = liste.size + 1L) }
+    }
+
+    // F10 : les sessions en mémoire.
+    private val _sessions = MutableStateFlow<List<SessionEtude>>(emptyList())
+    override val sessions: Flow<List<SessionEtude>> = _sessions.asStateFlow()
+
+    override suspend fun ajouterSession(session: SessionEtude) {
+        _sessions.update { liste -> liste + session.copy(id = liste.size + 1L) }
     }
 }

@@ -18,7 +18,8 @@ class AppContainer(context: Context) {
     val lieuxRepository: LieuxRepository = RepositoryRoom(
         database.lieuDao(),
         database.avisDao(),
-        database.signalementDao()
+        database.signalementDao(),
+        database.sessionDao()
     )
 
     val fournisseurPosition = FournisseurPosition(context)

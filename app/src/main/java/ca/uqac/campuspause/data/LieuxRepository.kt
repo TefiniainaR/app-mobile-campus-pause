@@ -2,6 +2,7 @@ package ca.uqac.campuspause.data
 
 import ca.uqac.campuspause.model.Avis
 import ca.uqac.campuspause.model.Lieu
+import ca.uqac.campuspause.model.SessionEtude
 import ca.uqac.campuspause.model.Signalement
 import kotlinx.coroutines.flow.Flow
 
@@ -40,4 +41,10 @@ interface LieuxRepository {
 
     /** F8 : enregistre un signalement d'affluence. */
     suspend fun signaler(signalement: Signalement)
+
+    /** F10 : toutes les sessions d'étude terminées. */
+    val sessions: Flow<List<SessionEtude>>
+
+    /** F10 : enregistre une session d'étude terminée. */
+    suspend fun ajouterSession(session: SessionEtude)
 }

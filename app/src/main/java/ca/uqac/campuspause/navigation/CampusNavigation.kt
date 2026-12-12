@@ -8,6 +8,7 @@ import ca.uqac.campuspause.ui.carte.CarteRoute
 import ca.uqac.campuspause.ui.detail.DetailRoute
 import ca.uqac.campuspause.ui.lieux.LieuxRoute
 import ca.uqac.campuspause.ui.proposer.ProposerRoute
+import ca.uqac.campuspause.ui.session.SessionRoute
 import kotlinx.serialization.Serializable
 
 // Les destinations, sous forme de routes typées (fiche D, 2.1).
@@ -22,6 +23,9 @@ data class DetailLieu(val lieuId: Long)      // avec argument : l'identifiant se
 
 @Serializable
 data object ProposerLieu                     // F9
+
+@Serializable
+data class SessionEtudeRoute(val lieuId: Long) // F10 : la session se passe dans un lieu précis
 
 /** Déclare les écrans et le passage de l'un à l'autre. */
 @Composable
@@ -42,10 +46,16 @@ fun CampusNavigation() {
             )
         }
         composable<DetailLieu> {
-            DetailRoute(onRetour = { nav.popBackStack() })
+            DetailRoute(
+                onRetour = { nav.popBackStack() },
+                onEtudierClick = { id -> nav.navigate(SessionEtudeRoute(id)) }
+            )
         }
         composable<ProposerLieu> {
             ProposerRoute(onRetour = { nav.popBackStack() })
+        }
+        composable<SessionEtudeRoute> {
+            SessionRoute(onRetour = { nav.popBackStack() })
         }
     }
 }

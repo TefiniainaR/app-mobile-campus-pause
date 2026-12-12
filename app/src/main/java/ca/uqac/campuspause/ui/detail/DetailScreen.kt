@@ -26,6 +26,7 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -52,6 +53,7 @@ import ca.uqac.campuspause.ui.theme.CampusPauseTheme
 @Composable
 fun DetailRoute(
     onRetour: () -> Unit,
+    onEtudierClick: (Long) -> Unit,
     vm: DetailViewModel = viewModel(factory = DetailViewModel.Factory)
 ) {
     val etat by vm.uiState.collectAsStateWithLifecycle()
@@ -62,7 +64,8 @@ fun DetailRoute(
         onFavoriClick = vm::basculerFavori,
         onYAllerClick = { lieu -> ouvrirItineraire(context, lieu) },
         onPublierAvis = vm::publierAvis,
-        onSignaler = vm::signaler
+        onSignaler = vm::signaler,
+        onEtudierClick = onEtudierClick
     )
 }
 
@@ -74,7 +77,8 @@ fun DetailScreen(
     onFavoriClick: () -> Unit,
     onYAllerClick: (Lieu) -> Unit,
     onPublierAvis: (note: Int, commentaire: String) -> Boolean,
-    onSignaler: (Niveau) -> Unit
+    onSignaler: (Niveau) -> Unit,
+    onEtudierClick: (Long) -> Unit
 ) {
     // Pas de TopAppBar : l'en-tête vert (EnTeteFiche) contient le retour et le cœur.
     Column(
@@ -97,7 +101,8 @@ fun DetailScreen(
                     etat = etat,
                     onYAllerClick = { onYAllerClick(lieu) },
                     onPublierAvis = onPublierAvis,
-                    onSignaler = onSignaler
+                    onSignaler = onSignaler,
+                    onEtudierClick = { onEtudierClick(lieu.id) }
                 )
             }
         }
@@ -184,7 +189,8 @@ fun ContenuFiche(
     etat: DetailUiState,
     onYAllerClick: () -> Unit,
     onPublierAvis: (note: Int, commentaire: String) -> Boolean,
-    onSignaler: (Niveau) -> Unit
+    onSignaler: (Niveau) -> Unit,
+    onEtudierClick: () -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -206,6 +212,10 @@ fun ContenuFiche(
             Icon(Icons.Filled.Place, contentDescription = null)
             Spacer(Modifier.width(8.dp))
             Text("Y aller à pied")
+        }
+        // F10 : lancer une session d'étude dans ce lieu.
+        OutlinedButton(onClick = onEtudierClick, modifier = Modifier.fillMaxWidth()) {
+            Text("Étudier ici : lancer une session")
         }
         // Les deux horaires côte à côte, sur fond vert pâle.
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -274,7 +284,8 @@ fun DetailScreenPreview() {
             onFavoriClick = {},
             onYAllerClick = {},
             onPublierAvis = { _, _ -> true },
-            onSignaler = {}
+            onSignaler = {},
+            onEtudierClick = {}
         )
     }
 }

@@ -43,6 +43,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ca.uqac.campuspause.data.LieuxDeDepart
 import ca.uqac.campuspause.model.Lieu
+import ca.uqac.campuspause.model.Niveau
 import ca.uqac.campuspause.ui.composants.BadgeOuverture
 import ca.uqac.campuspause.ui.composants.Etiquette
 import ca.uqac.campuspause.ui.theme.CampusPauseTheme
@@ -59,7 +60,8 @@ fun DetailRoute(
         onRetour = onRetour,
         onFavoriClick = vm::basculerFavori,
         onYAllerClick = { lieu -> ouvrirItineraire(context, lieu) },
-        onPublierAvis = vm::publierAvis
+        onPublierAvis = vm::publierAvis,
+        onSignaler = vm::signaler
     )
 }
 
@@ -70,7 +72,8 @@ fun DetailScreen(
     onRetour: () -> Unit,
     onFavoriClick: () -> Unit,
     onYAllerClick: (Lieu) -> Unit,
-    onPublierAvis: (note: Int, commentaire: String) -> Boolean
+    onPublierAvis: (note: Int, commentaire: String) -> Boolean,
+    onSignaler: (Niveau) -> Unit
 ) {
     // Pas de TopAppBar : l'en-tête vert (EnTeteFiche) contient le retour et le cœur.
     Column(
@@ -92,7 +95,8 @@ fun DetailScreen(
                     lieu = lieu,
                     etat = etat,
                     onYAllerClick = { onYAllerClick(lieu) },
-                    onPublierAvis = onPublierAvis
+                    onPublierAvis = onPublierAvis,
+                    onSignaler = onSignaler
                 )
             }
         }
@@ -178,7 +182,8 @@ fun ContenuFiche(
     lieu: Lieu,
     etat: DetailUiState,
     onYAllerClick: () -> Unit,
-    onPublierAvis: (note: Int, commentaire: String) -> Boolean
+    onPublierAvis: (note: Int, commentaire: String) -> Boolean,
+    onSignaler: (Niveau) -> Unit
 ) {
     Column(
         modifier = Modifier
@@ -214,6 +219,8 @@ fun ContenuFiche(
                 modifier = Modifier.weight(1f)
             )
         }
+        // F8 : l'affluence du moment.
+        SectionAffluence(texteAffluence = etat.texteAffluence, onSignaler = onSignaler)
         // F7 : les avis des étudiants.
         SectionAvis(avis = etat.avis, noteMoyenne = etat.noteMoyenne, onPublier = onPublierAvis)
     }
@@ -262,7 +269,8 @@ fun DetailScreenPreview() {
             onRetour = {},
             onFavoriClick = {},
             onYAllerClick = {},
-            onPublierAvis = { _, _ -> true }
+            onPublierAvis = { _, _ -> true },
+            onSignaler = {}
         )
     }
 }

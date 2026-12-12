@@ -11,5 +11,6 @@ data class DetailUiState(
     val minutesAPied: Int? = null,     // null tant que la position est inconnue
     val avis: List<Avis> = emptyList(), // F7 : du plus récent au plus ancien
     val noteMoyenne: Double? = null,    // null s'il n'y a aucun avis
+    val texteAffluence: String = "",    // F8 : « Animé · signalé il y a 12 min »
     val chargement: Boolean = true
 )

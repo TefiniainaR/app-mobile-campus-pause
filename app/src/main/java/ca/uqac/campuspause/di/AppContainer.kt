@@ -14,7 +14,11 @@ class AppContainer(context: Context) {
     private val database = CampusDatabase.getDatabase(context)
 
     // Avant : RepositoryMemoire(). Les ViewModels ne changent pas : ils dépendent de l'interface.
-    val lieuxRepository: LieuxRepository = RepositoryRoom(database.lieuDao(), database.avisDao())
+    val lieuxRepository: LieuxRepository = RepositoryRoom(
+        database.lieuDao(),
+        database.avisDao(),
+        database.signalementDao()
+    )
 
     val fournisseurPosition = FournisseurPosition(context)
 }

@@ -12,21 +12,25 @@ import ca.uqac.campuspause.CampusPauseApplication
 import ca.uqac.campuspause.data.FournisseurPosition
 import ca.uqac.campuspause.data.LieuxRepository
 import ca.uqac.campuspause.model.Avis
+import ca.uqac.campuspause.model.Niveau
 import ca.uqac.campuspause.model.Position
+import ca.uqac.campuspause.model.Signalement
+import ca.uqac.campuspause.model.affluenceRecente
 import ca.uqac.campuspause.model.avisValide
 import ca.uqac.campuspause.model.distanceMetres
 import ca.uqac.campuspause.model.estOuvert
 import ca.uqac.campuspause.model.minutesAPied
 import ca.uqac.campuspause.model.noteMoyenne
+import ca.uqac.campuspause.model.texteAffluence
 import ca.uqac.campuspause.model.texteOuverture
 import ca.uqac.campuspause.navigation.DetailLieu
+import java.time.LocalDateTime
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.LocalDateTime
 
 /**
  * Prépare la fiche d'un lieu (F3).
@@ -42,10 +46,15 @@ class DetailViewModel(
     private val lieuId: Long = savedStateHandle.toRoute<DetailLieu>().lieuId
     private val position = MutableStateFlow<Position?>(null)
 
-    // Comme dans la liste : combine() recalcule la fiche quand le lieu, la position
-    // OU les avis changent (trois sources).
+    // Comme dans la liste : combine() recalcule la fiche quand le lieu, la position,
+    // les avis OU les signalements changent (quatre sources).
     val uiState: StateFlow<DetailUiState> =
-        combine(repository.lieu(lieuId), position, repository.avis(lieuId)) { lieu, maPosition, avis ->
+        combine(
+            repository.lieu(lieuId),
+            position,
+            repository.avis(lieuId),
+            repository.signalements(lieuId)
+        ) { lieu, maPosition, avis, signalements ->
             val maintenant = LocalDateTime.now()
             DetailUiState(
                 lieu = lieu,
@@ -55,6 +64,10 @@ class DetailViewModel(
                     minutesAPied(distanceMetres(maPosition, lieu)) else null,
                 avis = avis,
                 noteMoyenne = noteMoyenne(avis),
+                texteAffluence = texteAffluence(
+                    affluenceRecente(signalements, System.currentTimeMillis()),
+                    System.currentTimeMillis()
+                ),
                 chargement = false
             )
         }
@@ -97,6 +110,15 @@ class DetailViewModel(
             )
         }
         return true
+    }
+
+    /** F8 : intention de l'écran « signaler l'affluence » (Calme, Animé ou Plein). */
+    fun signaler(niveau: Niveau) {
+        viewModelScope.launch {
+            repository.signaler(
+                Signalement(lieuId = lieuId, niveau = niveau, dateMillis = System.currentTimeMillis())
+            )
+        }
     }
 
     companion object {

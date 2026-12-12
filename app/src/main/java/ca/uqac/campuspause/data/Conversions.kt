@@ -2,8 +2,11 @@ package ca.uqac.campuspause.data
 
 import ca.uqac.campuspause.data.local.AvisEntity
 import ca.uqac.campuspause.data.local.LieuEntity
+import ca.uqac.campuspause.data.local.SignalementEntity
 import ca.uqac.campuspause.model.Avis
 import ca.uqac.campuspause.model.Lieu
+import ca.uqac.campuspause.model.Niveau
+import ca.uqac.campuspause.model.Signalement
 
 /*
  * Passage entre le modèle métier (Lieu) et la ligne de table (LieuEntity).
@@ -36,4 +39,13 @@ fun AvisEntity.versModele(): Avis = Avis(
 
 fun Avis.versEntity(): AvisEntity = AvisEntity(
     id = id, lieuId = lieuId, note = note, commentaire = commentaire, dateMillis = dateMillis
+)
+
+// F8 : le niveau est stocké en texte dans la table, et redevient un Niveau dans le modèle.
+fun SignalementEntity.versModele(): Signalement = Signalement(
+    id = id, lieuId = lieuId, niveau = Niveau.valueOf(niveau), dateMillis = dateMillis
+)
+
+fun Signalement.versEntity(): SignalementEntity = SignalementEntity(
+    id = id, lieuId = lieuId, niveau = niveau.name, dateMillis = dateMillis
 )

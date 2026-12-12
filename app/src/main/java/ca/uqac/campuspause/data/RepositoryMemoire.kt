@@ -2,6 +2,7 @@ package ca.uqac.campuspause.data
 
 import ca.uqac.campuspause.model.Avis
 import ca.uqac.campuspause.model.Lieu
+import ca.uqac.campuspause.model.Signalement
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -39,5 +40,15 @@ class RepositoryMemoire : LieuxRepository {
 
     override suspend fun ajouterAvis(avis: Avis) {
         _avis.update { liste -> liste + avis.copy(id = liste.size + 1L) }
+    }
+
+    // F8 : les signalements en mémoire, même principe que les avis.
+    private val _signalements = MutableStateFlow<List<Signalement>>(emptyList())
+
+    override fun signalements(lieuId: Long): Flow<List<Signalement>> =
+        _signalements.map { liste -> liste.filter { it.lieuId == lieuId } }
+
+    override suspend fun signaler(signalement: Signalement) {
+        _signalements.update { liste -> liste + signalement.copy(id = liste.size + 1L) }
     }
 }

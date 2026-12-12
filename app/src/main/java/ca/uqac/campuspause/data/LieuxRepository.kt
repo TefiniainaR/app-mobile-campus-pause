@@ -2,6 +2,7 @@ package ca.uqac.campuspause.data
 
 import ca.uqac.campuspause.model.Avis
 import ca.uqac.campuspause.model.Lieu
+import ca.uqac.campuspause.model.Signalement
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -27,4 +28,10 @@ interface LieuxRepository {
 
     /** F7 : enregistre un nouvel avis. */
     suspend fun ajouterAvis(avis: Avis)
+
+    /** F8 : les signalements d'affluence d'un lieu. */
+    fun signalements(lieuId: Long): Flow<List<Signalement>>
+
+    /** F8 : enregistre un signalement d'affluence. */
+    suspend fun signaler(signalement: Signalement)
 }

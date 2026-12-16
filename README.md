@@ -8,6 +8,7 @@ leurs propres spots, laisser des avis et signaler l'affluence : tout cela est **
 utilisateurs** grâce à Firebase, sans compte à créer.
 
 Équipe : Tefiniaina RAJAONSON et Ken TO.
+
 Cours 8INF865, Programmation de plateformes mobiles, automne 2026.
 
 ## Fonctionnalités (version 1.0)

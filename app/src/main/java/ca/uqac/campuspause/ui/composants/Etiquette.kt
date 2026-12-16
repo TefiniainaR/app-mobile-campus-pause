@@ -22,6 +22,8 @@ fun Etiquette(texte: String) {
         Text(
             text = texte,
             style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+            softWrap = false, // jamais « Pris » + « e » à la ligne : le mot reste entier
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
         )
     }

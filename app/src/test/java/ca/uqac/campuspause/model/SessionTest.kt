@@ -1,5 +1,6 @@
 package ca.uqac.campuspause.model
 
+import ca.uqac.campuspause.data.LieuxDeDepart
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -78,5 +79,16 @@ class SessionTest {
     fun laProgressionNeDepassePas100Pourcent() {
         assertEquals(1f, Bilan(totalMinutes = 600).progression)
         assertEquals(0.5f, Bilan(totalMinutes = 150).progression)
+    }
+
+    @Test
+    fun onNeCommencePasDeSessionDansUnLieuFerme() {
+        val zone = LieuxDeDepart.lieux.first { it.nom == "Zone de travail" } // 06:30 à 21:00 en semaine
+        val lundi14h = LocalDateTime.of(2026, 12, 14, 14, 0)
+        val lundi23h = LocalDateTime.of(2026, 12, 14, 23, 0)
+        assertTrue(peutDemarrerSession(zone, sessionCommencee = false, lundi14h))
+        assertFalse(peutDemarrerSession(zone, sessionCommencee = false, lundi23h))
+        // Une session déjà commencée peut reprendre, même si le lieu vient de fermer.
+        assertTrue(peutDemarrerSession(zone, sessionCommencee = true, lundi23h))
     }
 }

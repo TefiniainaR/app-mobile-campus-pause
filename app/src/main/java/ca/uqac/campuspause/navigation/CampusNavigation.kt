@@ -36,7 +36,8 @@ fun CampusNavigation() {
             LieuxRoute(
                 onLieuClick = { id -> nav.navigate(DetailLieu(id)) },
                 onCarteClick = { nav.navigate(CarteLieux) },
-                onProposerClick = { nav.navigate(ProposerLieu) }
+                onProposerClick = { nav.navigate(ProposerLieu) },
+                onSessionClick = { id -> nav.navigate(SessionEtudeRoute(id)) }
             )
         }
         composable<CarteLieux> {

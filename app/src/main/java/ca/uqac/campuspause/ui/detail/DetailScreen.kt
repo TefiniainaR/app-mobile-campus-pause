@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -183,6 +185,7 @@ fun EnTeteFiche(etat: DetailUiState, onRetour: () -> Unit, onFavoriClick: () -> 
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ContenuFiche(
     lieu: Lieu,
@@ -202,7 +205,11 @@ fun ContenuFiche(
         // F9 : la photo du lieu, s'il en a une (lieux proposés par les étudiants).
         val photo = lieu.photo
         if (photo != null) PhotoLieu(chemin = photo, description = "Photo de ${lieu.nom}")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // FlowRow : si la place manque, l'étiquette passe entière à la ligne suivante.
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             lieu.etiquettes.forEach { Etiquette(it) }
         }
         Tuile(titre = "OÙ", texte = "${lieu.pavillon}, ${lieu.etage}")
@@ -213,9 +220,20 @@ fun ContenuFiche(
             Spacer(Modifier.width(8.dp))
             Text("Y aller à pied")
         }
-        // F10 : lancer une session d'étude dans ce lieu.
-        OutlinedButton(onClick = onEtudierClick, modifier = Modifier.fillMaxWidth()) {
+        // F10 : lancer une session d'étude dans ce lieu, seulement s'il est ouvert.
+        OutlinedButton(
+            onClick = onEtudierClick,
+            enabled = etat.ouvert,
+            modifier = Modifier.fillMaxWidth()
+        ) {
             Text("Étudier ici : lancer une session")
+        }
+        if (!etat.ouvert) {
+            Text(
+                "Ce lieu est fermé : la session d'étude sera possible à son ouverture.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
         // Les deux horaires côte à côte, sur fond vert pâle.
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

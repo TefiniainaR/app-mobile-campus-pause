@@ -10,6 +10,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -77,6 +79,7 @@ fun LieuxRoute(
     onLieuClick: (Long) -> Unit,
     onCarteClick: () -> Unit,
     onProposerClick: () -> Unit,
+    onSessionClick: (Long) -> Unit,
     vm: LieuxViewModel = viewModel(factory = LieuxViewModel.Factory)
 ) {
     val etat by vm.uiState.collectAsStateWithLifecycle()
@@ -105,7 +108,8 @@ fun LieuxRoute(
         onFiltreClick = vm::basculerFiltre,
         onLieuClick = onLieuClick,
         onCarteClick = onCarteClick,
-        onProposerClick = onProposerClick
+        onProposerClick = onProposerClick,
+        onSessionClick = onSessionClick
     )
 }
 
@@ -119,7 +123,8 @@ fun LieuxScreen(
     onFiltreClick: (Filtre) -> Unit,
     onLieuClick: (Long) -> Unit,
     onCarteClick: () -> Unit,
-    onProposerClick: () -> Unit
+    onProposerClick: () -> Unit,
+    onSessionClick: (Long) -> Unit
 ) {
     // F5 : la fenêtre des suggestions est-elle ouverte ? (état d'interface, gardé ici)
     var afficherSuggestions by rememberSaveable { mutableStateOf(false) }
@@ -149,6 +154,11 @@ fun LieuxScreen(
                 onSuggestionClick = { afficherSuggestions = true }
             )
             BarreFiltres(filtresChoisis = etat.filtres, onFiltreClick = onFiltreClick)
+            // F10 : une session est commencée ? Un bandeau pour y revenir.
+            val session = etat.session
+            if (session != null) {
+                BandeauSession(session = session, onClick = { onSessionClick(session.lieuId) })
+            }
 
             Box(modifier = Modifier.fillMaxSize()) {
                 when {
@@ -161,7 +171,7 @@ fun LieuxScreen(
                         // Téléphone : 1 colonne. Tablette : 2 ou 3 colonnes, selon la largeur.
                         columns = GridCells.Adaptive(minSize = 300.dp),
                         modifier = Modifier.navigationBarsPadding(), // ne pas passer sous la barre du bas
-                        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 96.dp), // place pour le bouton
+                        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 120.dp), // place pour le bouton
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
@@ -173,14 +183,24 @@ fun LieuxScreen(
             }
         }
 
+        // F9 : grand bouton vert foncé (couleur principale de l'app), bien visible et facile à toucher.
         ExtendedFloatingActionButton(
             onClick = onProposerClick,
-            icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-            text = { Text("Proposer un lieu") },
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            icon = { Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(28.dp)) },
+            text = {
+                Text(
+                    "Proposer un lieu",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+            },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .navigationBarsPadding()
-                .padding(16.dp)
+                .padding(20.dp)
+                .height(64.dp)
         )
     }
 }
@@ -290,6 +310,7 @@ fun BarreFiltres(filtresChoisis: Set<Filtre>, onFiltreClick: (Filtre) -> Unit) {
 }
 
 /** Un lieu dans la liste ; toute la carte est cliquable. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CarteLieu(ligne: LieuLigne, onClick: () -> Unit) {
     val lieu = ligne.lieu
@@ -333,7 +354,11 @@ fun CarteLieu(ligne: LieuLigne, onClick: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                // FlowRow : si la place manque, l'étiquette passe entière à la ligne suivante.
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     BadgeOuverture(ouvert = ligne.ouvert)
                     lieu.etiquettes.forEach { Etiquette(it) }
                 }
@@ -342,6 +367,38 @@ fun CarteLieu(ligne: LieuLigne, onClick: () -> Unit) {
             if (ligne.distanceMetres != null) {
                 PastilleMinutes(minutes = minutesAPied(ligne.distanceMetres))
             }
+        }
+    }
+}
+
+/** F10 : « Session en cours · Bibliothèque · 18:42 », touchable pour revenir au minuteur. */
+@Composable
+fun BandeauSession(session: ResumeSession, onClick: () -> Unit) {
+    Card(
+        onClick = onClick,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, top = 4.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    if (session.enPause) "Session en pause" else "Session en cours",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(session.nomLieu, style = MaterialTheme.typography.bodyMedium)
+            }
+            Text(session.temps, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+            Text("Reprendre", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         }
     }
 }
@@ -375,7 +432,8 @@ fun LieuxScreenPreview() {
             onFiltreClick = {},
             onLieuClick = {},
             onCarteClick = {},
-            onProposerClick = {}
+            onProposerClick = {},
+            onSessionClick = {}
         )
     }
 }

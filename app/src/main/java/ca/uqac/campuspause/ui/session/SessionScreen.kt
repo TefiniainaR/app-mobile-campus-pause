@@ -28,6 +28,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -47,7 +50,11 @@ import ca.uqac.campuspause.model.Phase
 import ca.uqac.campuspause.model.formaterDuree
 import ca.uqac.campuspause.model.formaterMinuteur
 
-/** F10 : la Route branche le ViewModel, la vibration et l'écran allumé. */
+/**
+ * F10 : la Route branche le ViewModel, la vibration et l'écran allumé.
+ * Quitter cet écran n'arrête pas le minuteur : on le retrouve par le bandeau de la liste
+ * ou par « Étudier ici ».
+ */
 @Composable
 fun SessionRoute(
     onRetour: () -> Unit,
@@ -57,8 +64,11 @@ fun SessionRoute(
 
     // Rappel de pause : une vibration à chaque changement de phase (aucune permission nécessaire).
     val vibration = LocalHapticFeedback.current
+    // On retient le dernier changement déjà vu : en revenant sur l'écran, on ne vibre pas pour un ancien.
+    var dejaVu by remember { mutableIntStateOf(etat.minuteur.changements) }
     LaunchedEffect(etat.minuteur.changements) {
-        if (etat.minuteur.changements > 0) vibration.performHapticFeedback(HapticFeedbackType.LongPress)
+        if (etat.minuteur.changements > dejaVu) vibration.performHapticFeedback(HapticFeedbackType.LongPress)
+        dejaVu = etat.minuteur.changements
     }
 
     // Tant que le minuteur tourne, l'écran ne s'éteint pas. À la sortie, on remet comme avant.
@@ -167,7 +177,7 @@ fun SessionScreen(
                 if (etat.enCours) {
                     OutlinedButton(onClick = onPause) { Text("Pause") }
                 } else {
-                    Button(onClick = onDemarrer) {
+                    Button(onClick = onDemarrer, enabled = etat.peutDemarrer) {
                         Text(if (etat.minuteur.secondesTravaillees == 0) "Démarrer" else "Reprendre")
                     }
                 }
@@ -175,6 +185,13 @@ fun SessionScreen(
                     onClick = onTerminer,
                     enabled = etat.minuteur.secondesTravaillees > 0
                 ) { Text("Terminer") }
+            }
+            if (!etat.peutDemarrer) {
+                Text(
+                    "Ce lieu est fermé pour l'instant : choisissez un lieu ouvert pour étudier.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error
+                )
             }
             Text(
                 "Touchez « Terminer » pour enregistrer la session dans votre bilan.",

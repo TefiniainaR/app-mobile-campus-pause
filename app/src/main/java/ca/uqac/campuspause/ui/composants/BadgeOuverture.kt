@@ -41,7 +41,9 @@ fun BadgeOuverture(ouvert: Boolean) {
             )
             Text(
                 text = if (ouvert) "Ouvert" else "Fermé",
-                style = MaterialTheme.typography.labelMedium
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+                softWrap = false
             )
         }
     }

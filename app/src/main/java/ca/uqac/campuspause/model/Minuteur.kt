@@ -1,5 +1,7 @@
 package ca.uqac.campuspause.model
 
+import java.time.LocalDateTime
+
 /*
  * F10 : la session d'étude, avec la méthode « Pomodoro » :
  * 25 minutes de travail, puis 5 minutes de pause, et on recommence.
@@ -44,3 +46,10 @@ fun messageRappel(phase: Phase): String = when (phase) {
     Phase.TRAVAIL -> "C'est reparti : 25 minutes de concentration."
     Phase.PAUSE -> "Pause ! Levez-vous, buvez de l'eau, reposez vos yeux."
 }
+
+/**
+ * F10 : peut-on démarrer le minuteur ? Pas dans un lieu fermé.
+ * Une session déjà commencée peut toujours reprendre (le lieu a pu fermer pendant la pause).
+ */
+fun peutDemarrerSession(lieu: Lieu?, sessionCommencee: Boolean, maintenant: LocalDateTime): Boolean =
+    sessionCommencee || (lieu != null && estOuvert(lieu, maintenant))

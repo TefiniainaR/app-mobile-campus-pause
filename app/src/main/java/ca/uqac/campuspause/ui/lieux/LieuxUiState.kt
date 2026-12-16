@@ -15,5 +15,14 @@ data class LieuxUiState(
     val lignes: List<LieuLigne> = emptyList(),
     val filtres: Set<Filtre> = emptySet(),
     val suggestions: List<LieuLigne> = emptyList(), // F5 : au plus 3 lieux pour maintenant
-    val chargement: Boolean = true
+    val chargement: Boolean = true,
+    val session: ResumeSession? = null // F10 : une session d'étude commencée, à reprendre
+)
+
+/** F10 : le petit bandeau « Session en cours » de la liste. */
+data class ResumeSession(
+    val lieuId: Long,
+    val nomLieu: String,
+    val temps: String,     // « 18:42 »
+    val enPause: Boolean
 )

@@ -8,12 +8,15 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import ca.uqac.campuspause.CampusPauseApplication
 import ca.uqac.campuspause.data.FournisseurPosition
 import ca.uqac.campuspause.data.LieuxRepository
+import ca.uqac.campuspause.data.SessionEnCours
 import ca.uqac.campuspause.model.Filtre
 import ca.uqac.campuspause.model.Position
 import ca.uqac.campuspause.model.distanceMetres
 import ca.uqac.campuspause.model.estOuvert
 import ca.uqac.campuspause.model.filtrer
+import ca.uqac.campuspause.model.formaterMinuteur
 import ca.uqac.campuspause.model.suggerer
+import java.time.LocalDateTime
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -21,23 +24,23 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.time.LocalDateTime
 
 /**
  * Prépare l'état de l'écran des lieux (fiche C, modules 6 et 7).
- * combine() fusionne trois sources : les lieux du Repository, les filtres choisis
- * et la position. Si l'une change, l'écran est recalculé (comme LivresViewModel, fiche D 4.1).
+ * combine() fusionne quatre sources : les lieux du Repository, les filtres choisis,
+ * la position et la session d'étude en cours (F10). Si l'une change, l'écran est recalculé (comme LivresViewModel, fiche D 4.1).
  */
 class LieuxViewModel(
     private val repository: LieuxRepository,
-    private val fournisseurPosition: FournisseurPosition
+    private val fournisseurPosition: FournisseurPosition,
+    private val session: SessionEnCours
 ) : ViewModel() {
 
     private val filtres = MutableStateFlow<Set<Filtre>>(emptySet())
     private val position = MutableStateFlow<Position?>(null)
 
     val uiState: StateFlow<LieuxUiState> =
-        combine(repository.lieux, filtres, position) { lieux, filtresChoisis, maPosition ->
+        combine(repository.lieux, filtres, position, session.etat) { lieux, filtresChoisis, maPosition, etatSession ->
             val maintenant = LocalDateTime.now()
             val lieuxFiltres = filtrer(lieux, filtresChoisis, maintenant)
             val lignes = lieuxFiltres
@@ -58,7 +61,15 @@ class LieuxViewModel(
                 lignes = lignes,
                 filtres = filtresChoisis,
                 suggestions = suggestions,
-                chargement = false
+                chargement = false,
+                session = etatSession.lieuId?.let { id ->
+                    ResumeSession(
+                        lieuId = id,
+                        nomLieu = lieux.find { it.id == id }?.nom ?: "",
+                        temps = formaterMinuteur(etatSession.minuteur.secondesRestantes),
+                        enPause = !etatSession.enCours
+                    )
+                }
             )
         }.stateIn(
             scope = viewModelScope,
@@ -94,7 +105,8 @@ class LieuxViewModel(
                 val application = this[APPLICATION_KEY] as CampusPauseApplication
                 LieuxViewModel(
                     application.container.lieuxRepository,
-                    application.container.fournisseurPosition
+                    application.container.fournisseurPosition,
+                    application.container.sessionEnCours
                 )
             }
         }

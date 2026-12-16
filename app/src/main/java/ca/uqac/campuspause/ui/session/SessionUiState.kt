@@ -10,5 +10,6 @@ data class SessionUiState(
     val enCours: Boolean = false,          // le minuteur tourne-t-il ?
     val bilan: Bilan = Bilan(),            // la semaine en cours
     val nomLieuPrefere: String? = null,    // le lieu où l'on a le plus étudié cette semaine
-    val message: String? = null            // rappel de pause, ou « session enregistrée »
+    val message: String? = null,           // rappel de pause, ou « session enregistrée »
+    val peutDemarrer: Boolean = true       // false si le lieu est fermé et rien n'est commencé
 )

@@ -9,112 +9,94 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.toRoute
 import ca.uqac.campuspause.CampusPauseApplication
+import ca.uqac.campuspause.data.EtatSession
 import ca.uqac.campuspause.data.LieuxRepository
-import ca.uqac.campuspause.model.Minuteur
+import ca.uqac.campuspause.data.SessionEnCours
 import ca.uqac.campuspause.model.SessionEtude
 import ca.uqac.campuspause.model.bilanSemaine
 import ca.uqac.campuspause.model.formaterDuree
-import ca.uqac.campuspause.model.messageRappel
+import ca.uqac.campuspause.model.peutDemarrerSession
 import ca.uqac.campuspause.model.sessionAEnregistrer
-import ca.uqac.campuspause.model.tic
 import ca.uqac.campuspause.navigation.SessionEtudeRoute
 import java.time.LocalDateTime
 import java.time.ZoneId
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
  * F10 : le ViewModel de la session d'étude.
- * Le minuteur vit ici, pas dans l'écran : il continue si l'on tourne l'appareil.
+ * Le minuteur ne vit plus ici mais dans [SessionEnCours], partagé par toute l'application :
+ * quitter l'écran ne l'arrête pas. Ce ViewModel ne fait que l'afficher et le piloter.
  */
 class SessionViewModel(
     savedStateHandle: SavedStateHandle,
-    private val repository: LieuxRepository
+    private val repository: LieuxRepository,
+    private val session: SessionEnCours
 ) : ViewModel() {
 
-    private val lieuId: Long = savedStateHandle.toRoute<SessionEtudeRoute>().lieuId
+    // Le lieu de la fiche d'où l'on vient. Si une session est déjà commencée ailleurs,
+    // c'est elle qu'on affiche (une seule session à la fois).
+    private val lieuIdDeLaFiche: Long = savedStateHandle.toRoute<SessionEtudeRoute>().lieuId
 
-    private val minuteur = MutableStateFlow(Minuteur())
-    private val enCours = MutableStateFlow(false)
-    private val message = MutableStateFlow<String?>(null)
-
-    private var tache: Job? = null      // la coroutine qui fait avancer le minuteur
-    private var debutMillis: Long = 0L  // début de la session, pour le bilan
-
-    // Cinq sources combinées : les lieux (pour les noms), les sessions (pour le bilan),
-    // le minuteur, l'état en cours et le message.
+    // Trois sources combinées : les lieux (pour les noms), les sessions (pour le bilan) et la session en cours.
     val uiState: StateFlow<SessionUiState> =
-        combine(repository.lieux, repository.sessions, minuteur, enCours, message) { lieux, sessions, m, marche, msg ->
-            val bilan = bilanSemaine(sessions, LocalDateTime.now(), ZoneId.systemDefault())
-            SessionUiState(
-                nomLieu = lieux.find { it.id == lieuId }?.nom ?: "",
-                minuteur = m,
-                enCours = marche,
+        combine(repository.lieux, repository.sessions, session.etat) { lieux, sessions, etat ->
+            val maintenant = LocalDateTime.now()
+            val bilan = bilanSemaine(sessions, maintenant, ZoneId.systemDefault())
+            val lieuId = etat.lieuId ?: lieuIdDeLaFiche
+            val lieu = lieux.find { it.id == lieuId }
+            versUiState(etat).copy(
+                nomLieu = lieu?.nom ?: "",
+                peutDemarrer = peutDemarrerSession(lieu, sessionCommencee = etat.lieuId != null, maintenant),
                 bilan = bilan,
-                nomLieuPrefere = lieux.find { it.id == bilan.lieuPrefereId }?.nom,
-                message = msg
+                nomLieuPrefere = lieux.find { it.id == bilan.lieuPrefereId }?.nom
             )
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = SessionUiState()
+            // Dès le premier affichage, le vrai minuteur (et pas 25:00) si une session tourne déjà.
+            initialValue = versUiState(session.etat.value)
         )
 
-    /** Lance (ou relance) le minuteur : une seconde de moins chaque seconde. */
+    private fun versUiState(etat: EtatSession) =
+        SessionUiState(minuteur = etat.minuteur, enCours = etat.enCours, message = etat.message)
+
     fun demarrer() {
-        if (enCours.value) return
-        if (minuteur.value.secondesTravaillees == 0) debutMillis = System.currentTimeMillis()
-        enCours.value = true
-        message.value = null
-        tache = viewModelScope.launch {
-            while (isActive) {
-                delay(1_000)
-                val avant = minuteur.value
-                val apres = avant.tic()
-                minuteur.value = apres
-                // Rappel : la phase vient de changer (travail vers pause, ou l'inverse).
-                if (apres.changements != avant.changements) message.value = messageRappel(apres.phase)
-            }
-        }
+        if (!uiState.value.peutDemarrer) return // lieu fermé : on ne commence pas de session
+        session.demarrer(lieuIdDeLaFiche, System.currentTimeMillis())
     }
 
-    /** Met le minuteur en pause sans perdre le temps déjà fait. */
-    fun mettreEnPause() {
-        tache?.cancel()
-        enCours.value = false
-    }
+    fun mettreEnPause() = session.mettreEnPause()
 
     /** Termine la session : l'enregistre si au moins une minute de travail, puis remet à zéro. */
     fun terminer() {
-        mettreEnPause()
-        val secondes = minuteur.value.secondesTravaillees
+        val finie = session.terminer()
+        val secondes = finie.minuteur.secondesTravaillees
         if (sessionAEnregistrer(secondes)) {
             val minutes = secondes / 60
             viewModelScope.launch {
                 repository.ajouterSession(
-                    SessionEtude(lieuId = lieuId, debutMillis = debutMillis, minutes = minutes)
+                    SessionEtude(lieuId = finie.lieuId ?: lieuIdDeLaFiche, debutMillis = finie.debutMillis, minutes = minutes)
                 )
             }
-            message.value = "Bravo : ${formaterDuree(minutes)} de travail enregistrées."
+            session.afficher("Bravo : ${formaterDuree(minutes)} de travail enregistrées.")
         } else {
-            message.value = "Session trop courte : rien n'a été enregistré."
+            session.afficher("Session trop courte : rien n'a été enregistré.")
         }
-        minuteur.update { Minuteur() }
     }
 
     companion object {
         val Factory = viewModelFactory {
             initializer {
                 val application = this[APPLICATION_KEY] as CampusPauseApplication
-                SessionViewModel(createSavedStateHandle(), application.container.lieuxRepository)
+                SessionViewModel(
+                    createSavedStateHandle(),
+                    application.container.lieuxRepository,
+                    application.container.sessionEnCours
+                )
             }
         }
     }

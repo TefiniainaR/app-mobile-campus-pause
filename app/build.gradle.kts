@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization) // routes de navigation typées (@Serializable)
     alias(libs.plugins.ksp)                  // génère le code de Room
+    alias(libs.plugins.google.services)      // lit google-services.json (Firebase)
 }
 
 android {
@@ -63,5 +64,11 @@ dependencies {
     implementation(libs.play.services.location)
 
     // Tests unitaires
+    // Partage : Firebase (Firestore pour les données, Auth pour la connexion anonyme)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.firestore)
+    implementation(libs.firebase.auth)
+    implementation(libs.kotlinx.coroutines.play.services) // await() sur les tâches Firebase
+
     testImplementation(libs.junit)
 }

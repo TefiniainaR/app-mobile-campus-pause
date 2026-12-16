@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "536744313900",
+    "project_id": "campus-pause",
+    "storage_bucket": "campus-pause.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:536744313900:android:bd9ed948d14a5dc32f3d89",
+        "android_client_info": {
+          "package_name": "ca.uqac.campuspause"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAdz21xdclf25gSQ2YUFnBRdKl_OoaBva8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
